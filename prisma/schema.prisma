@@ -1,0 +1,125 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+}
+
+enum Difficulty {
+  EASY
+  MODERATE
+  HARD
+}
+
+enum PoiCategory {
+  CAR_PARK
+  CAFE
+  ACCOMMODATION
+  VIEWPOINT
+  VISITOR_CENTRE
+  TOILET
+  OTHER
+}
+
+model User {
+  id           String       @id @default(cuid())
+  username     String       @unique
+  firstName    String
+  surname      String
+  email        String       @unique
+  passwordHash String
+  createdAt    DateTime     @default(now())
+  walks        WalkSession[]
+  reviews      Review[]
+  favourites   Favourite[]
+}
+
+model Trail {
+  id                  String       @id @default(cuid())
+  name                String
+  nationalPark        String
+  startLatitude       Float?
+  startLongitude      Float?
+  routeGeometry       Json?
+  distanceMeters      Float?
+  estimatedMinutes    Int?
+  description         String
+  difficulty          Difficulty?
+  verifiedGeometryAt  DateTime?
+  walks               WalkSession[]
+  pointsOfInterest    PointOfInterest[]
+  reviews             Review[]
+  favourites          Favourite[]
+  createdAt           DateTime     @default(now())
+
+  @@index([name])
+  @@index([nationalPark])
+  @@index([difficulty])
+}
+
+model WalkSession {
+  id              String     @id @default(cuid())
+  userId          String
+  trailId         String?
+  name            String
+  distanceMeters  Float
+  durationSeconds Int
+  averageSpeedMps Float
+  completedAt     DateTime   @default(now())
+  user            User       @relation(fields: [userId], references: [id], onDelete: Cascade)
+  trail           Trail?     @relation(fields: [trailId], references: [id], onDelete: SetNull)
+  gpsPoints       GPSPoint[]
+
+  @@index([userId, completedAt])
+}
+
+model GPSPoint {
+  id             String      @id @default(cuid())
+  walkSessionId  String
+  latitude       Float
+  longitude      Float
+  accuracyMeters Float?
+  recordedAt     DateTime
+  walkSession    WalkSession @relation(fields: [walkSessionId], references: [id], onDelete: Cascade)
+
+  @@index([walkSessionId, recordedAt])
+}
+
+model PointOfInterest {
+  id              String      @id @default(cuid())
+  trailId         String?
+  name            String
+  description     String
+  category        PoiCategory
+  latitude        Float?
+  longitude       Float?
+  websiteUrl      String?
+  verifiedAt      DateTime?
+  trail           Trail?      @relation(fields: [trailId], references: [id], onDelete: SetNull)
+
+  @@index([trailId, verifiedAt])
+}
+
+model Review {
+  id        String   @id @default(cuid())
+  trailId   String
+  userId    String
+  rating    Int
+  comment   String
+  createdAt DateTime @default(now())
+  trail     Trail    @relation(fields: [trailId], references: [id], onDelete: Cascade)
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@unique([trailId, userId])
+}
+
+model Favourite {
+  userId    String
+  trailId   String
+  createdAt DateTime @default(now())
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  trail     Trail    @relation(fields: [trailId], references: [id], onDelete: Cascade)
+
+  @@id([userId, trailId])
+}

@@ -1,0 +1,32 @@
+const earthRadiusMeters = 6_371_000;
+export function distanceBetweenMeters(first, second) {
+    const toRadians = (degrees) => degrees * (Math.PI / 180);
+    const latitudeDifference = toRadians(second.latitude - first.latitude);
+    const longitudeDifference = toRadians(second.longitude - first.longitude);
+    const firstLatitude = toRadians(first.latitude);
+    const secondLatitude = toRadians(second.latitude);
+    const haversine = Math.sin(latitudeDifference / 2) ** 2 +
+        Math.cos(firstLatitude) *
+            Math.cos(secondLatitude) *
+            Math.sin(longitudeDifference / 2) ** 2;
+    return earthRadiusMeters * 2 * Math.atan2(Math.sqrt(haversine), Math.sqrt(1 - haversine));
+}
+export function calculateDistanceMeters(points) {
+    let distance = 0;
+    for (let index = 1; index < points.length; index += 1) {
+        distance += distanceBetweenMeters(points[index - 1], points[index]);
+    }
+    return distance;
+}
+export function formatDistance(meters) {
+    if (meters >= 1000)
+        return `${(meters / 1000).toFixed(2)} km`;
+    return `${Math.round(meters)} m`;
+}
+export function formatDuration(seconds) {
+    const safeSeconds = Math.max(0, Math.floor(seconds));
+    const hours = Math.floor(safeSeconds / 3600);
+    const minutes = Math.floor((safeSeconds % 3600) / 60);
+    const remainder = safeSeconds % 60;
+    return [hours, minutes, remainder].map((part) => String(part).padStart(2, '0')).join(':');
+}
