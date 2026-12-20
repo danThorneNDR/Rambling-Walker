@@ -6,7 +6,7 @@ import {
   formatDuration,
   isWalking,
 } from './tracking.js';
-import { filterTrails } from './trails.js';
+import { filterTrails, trails as catalogue } from './trails.js';
 
 describe('walking statistics', () => {
   it('uses reported movement and falls back to GPS displacement when speed is unavailable', () => {
@@ -59,5 +59,17 @@ describe('trail search', () => {
     expect(filterTrails(trails, { search: 'lake' })).toEqual([trails[2], trails[3]]);
     expect(filterTrails(trails, { nationalPark: 'North Park', difficulty: 'EASY' })).toEqual([trails[1]]);
     expect(filterTrails(trails, { maximumDistanceKm: 5 })).toEqual([trails[1]]);
+  });
+
+  it('filters published Welsh distances without treating them as verified map tracks', () => {
+    const walks = filterTrails(catalogue, { search: 'Wales', difficulty: 'MODERATE', maximumDistanceKm: 5 });
+    expect(walks.map((walk) => walk.id)).toContain('cwm-idwal');
+    expect(walks.map((walk) => walk.id)).not.toContain('stackpole-wildlife');
+    expect(walks.every((walk) => walk.guide && !walk.verifiedGeometryAt)).toBe(true);
+  });
+
+  it('finds walks by starting town and the original hyphenated summit name', () => {
+    expect(filterTrails(catalogue, { search: 'Aberystwyth' })[0]?.id).toBe('constitution-hill');
+    expect(filterTrails(catalogue, { search: 'Pen-y-Fan' })[0]?.id).toBe('pen-y-fan');
   });
 });
