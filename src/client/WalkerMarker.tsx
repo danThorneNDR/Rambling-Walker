@@ -2,6 +2,7 @@ import { useState } from 'react';
 import { createPortal } from 'react-dom';
 import { divIcon } from 'leaflet';
 import { Marker } from 'react-leaflet';
+import { colourKeys, colours, defaultAvatar, genders, type Avatar } from './avatar';
 import './walker.css';
 
 function Block({ part }: { part: string }) {
@@ -33,17 +34,47 @@ function Hiker({ angle, walking = false }: { angle: number; walking?: boolean })
   );
 }
 
-export function HikerPreview({ walking }: { walking: boolean }) {
+export function HikerPreview({ walking, editing, onToggle }: {
+  walking: boolean;
+  editing: boolean;
+  onToggle: () => void;
+}) {
   const [angle, setAngle] = useState(-32);
   return (
     <div className="hiker-preview" role="group" aria-label="3D hiker preview">
       <Hiker angle={angle} walking={walking} />
       <div className="hiker-controls">
         <button aria-label="Rotate hiker left" onClick={() => setAngle(angle - 45)}>↶</button>
-        <span>3D hiker</span>
+        <button className="edit-hiker" aria-expanded={editing} onClick={onToggle}>
+          {editing ? 'Done' : 'Customise'}
+        </button>
         <button aria-label="Rotate hiker right" onClick={() => setAngle(angle + 45)}>↷</button>
       </div>
     </div>
+  );
+}
+
+export function AvatarEditor({ avatar, onChange }: { avatar: Avatar; onChange: (next: Avatar) => void }) {
+  return (
+    <section className="avatar-editor" aria-label="Customise your hiker">
+      <fieldset>
+        <legend>Avatar gender</legend>
+        {genders.map(gender => (
+          <button key={gender} aria-pressed={avatar.gender === gender}
+            onClick={() => onChange({ ...avatar, gender })}>{gender}</button>
+        ))}
+      </fieldset>
+      <div className="avatar-colours">
+        {colourKeys.map(key => (
+          <label key={key}>
+            <input type="color" value={avatar[key]}
+              onChange={event => onChange({ ...avatar, [key]: event.target.value })} />
+            {colours[key]}
+          </label>
+        ))}
+      </div>
+      <button className="button button-outline" onClick={() => onChange(defaultAvatar)}>Reset hiker</button>
+    </section>
   );
 }
 
