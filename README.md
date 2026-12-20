@@ -2,7 +2,7 @@
 
 [Open Rambling Walker on GitHub Pages](https://danthornendr.github.io/Rambling-Walker/)
 
-This mobile walking tracker is a reimplementation of Daniel John Thorne's 2013 application. **GitHub Pages is the only supported public entry point.** The React app runs entirely in the browser. There is no API, login, database, or cloud sync.
+This mobile walking tracker is a reimplementation of DanThorneNDR's 2013 application. **GitHub Pages is the only supported public entry point.** The React app runs entirely in the browser. There is no API, login, database, or cloud sync.
 
 ## Walking with the map
 
