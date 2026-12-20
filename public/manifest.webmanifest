@@ -1,0 +1,17 @@
+{
+  "name": "Rambling Walker",
+  "short_name": "Rambling Walker",
+  "description": "A private walking and hiking tracker.",
+  "start_url": "/",
+  "display": "standalone",
+  "background_color": "#f5f4ef",
+  "theme_color": "#173b2c",
+  "icons": [
+    {
+      "src": "/walker.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "any maskable"
+    }
+  ]
+}
