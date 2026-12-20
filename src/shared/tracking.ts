@@ -16,11 +16,11 @@ export function distanceBetweenMeters(
   const longitudeDifference = toRadians(second.longitude - first.longitude);
   const firstLatitude = toRadians(first.latitude);
   const secondLatitude = toRadians(second.latitude);
-  const haversine =
+  const haversine = Math.min(1, Math.max(0,
     Math.sin(latitudeDifference / 2) ** 2 +
     Math.cos(firstLatitude) *
       Math.cos(secondLatitude) *
-      Math.sin(longitudeDifference / 2) ** 2;
+      Math.sin(longitudeDifference / 2) ** 2));
 
   return earthRadiusMeters * 2 * Math.atan2(Math.sqrt(haversine), Math.sqrt(1 - haversine));
 }
@@ -44,4 +44,8 @@ export function formatDuration(seconds: number): string {
   const minutes = Math.floor((safeSeconds % 3600) / 60);
   const remainder = safeSeconds % 60;
   return [hours, minutes, remainder].map((part) => String(part).padStart(2, '0')).join(':');
+}
+
+export function elapsedSecondsAt(baseSeconds: number, startedAt: number, now: number): number {
+  return Math.max(0, baseSeconds + Math.floor((now - startedAt) / 1000));
 }

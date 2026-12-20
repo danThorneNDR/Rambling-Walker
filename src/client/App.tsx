@@ -3,16 +3,20 @@ import {
   CircleMarker,
   GeoJSON,
   MapContainer,
+  Popup,
   TileLayer,
   useMap,
 } from 'react-leaflet';
 import type { GeoJsonObject } from 'geojson';
 import {
   calculateDistanceMeters,
+  elapsedSecondsAt,
   formatDistance,
   formatDuration,
   type TrackPoint,
 } from '../shared/tracking';
+import { filterTrails } from '../shared/trails';
+import { mergeVisibleWalks, visibleWalksForOwner } from '../shared/walks';
 
 type Screen = 'discover' | 'map' | 'track' | 'history' | 'account';
 type TrackingPhase = 'idle' | 'tracking' | 'paused' | 'finished';
@@ -28,6 +32,23 @@ type Trail = {
   estimatedMinutes: number | null;
   difficulty: 'EASY' | 'MODERATE' | 'HARD' | null;
   verifiedGeometryAt: string | null;
+  pointsOfInterest?: Array<{
+    id: string;
+    name: string;
+    description: string;
+    category: string;
+    latitude: number | null;
+    longitude: number | null;
+    websiteUrl: string | null;
+    verifiedAt: string | null;
+  }>;
+  reviews?: Array<{
+    id: string;
+    rating: number;
+    comment: string;
+    createdAt: string;
+    user: { username: string };
+  }>;
 };
 type User = { id: string; username: string; firstName: string; surname: string; email: string };
 type SavedWalk = {
@@ -41,6 +62,8 @@ type SavedWalk = {
   averageSpeedMps: number;
   points: TrackPoint[];
   pending?: boolean;
+  ownerId?: string;
+  remoteId?: string;
 };
 
 const trailExamples: Trail[] = [
@@ -86,7 +109,91 @@ const trailExamples: Trail[] = [
 ];
 
 const historyKey = 'rambling-walker.walks.v1';
+const draftKey = 'rambling-walker.active-walk.v1';
 const themeKey = 'rambling-walker.dark-mode';
+const trailCacheKey = 'rambling-walker.trails.v1';
+
+function readCachedTrails(): Trail[] {
+  try {
+    const value: unknown = JSON.parse(localStorage.getItem(trailCacheKey) ?? 'null');
+    return Array.isArray(value) ? value : trailExamples;
+  } catch {
+    return trailExamples;
+  }
+}
+
+function readCachedTrail(id: string): Trail | null {
+  try {
+    const cache: unknown = JSON.parse(localStorage.getItem(`${trailCacheKey}.${id}`) ?? 'null');
+    return cache && typeof cache === 'object' && 'id' in cache && cache.id === id
+      ? cache as Trail
+      : null;
+  } catch {
+    return null;
+  }
+}
+
+function draftStorageKey(ownerId: string | null) {
+  return `${draftKey}.${ownerId ?? 'guest'}`;
+}
+
+function readWalkDraft(ownerId: string | null): { points: TrackPoint[]; elapsedSeconds: number; trailId: string | null } | null {
+  try {
+    const value = JSON.parse(localStorage.getItem(draftStorageKey(ownerId)) ?? 'null');
+    if (
+      !value ||
+      !Array.isArray(value.points) ||
+      !Number.isFinite(value.elapsedSeconds) ||
+      value.elapsedSeconds < 0
+    ) return null;
+    const validPoints = value.points.filter((point: TrackPoint) =>
+      Number.isFinite(point.latitude) &&
+      point.latitude >= -90 &&
+      point.latitude <= 90 &&
+      Number.isFinite(point.longitude) &&
+      point.longitude >= -180 &&
+      point.longitude <= 180 &&
+      Number.isFinite(Date.parse(point.recordedAt)),
+    );
+    if (validPoints.length < 1) return null;
+    return {
+      points: validPoints,
+      elapsedSeconds: value.elapsedSeconds,
+      trailId: typeof value.trailId === 'string' ? value.trailId : null,
+    };
+  } catch {
+    return null;
+  }
+}
+
+function storeWalkDraft(
+  points: TrackPoint[],
+  elapsedSeconds: number,
+  trailId: string | null,
+  ownerId: string | null,
+) {
+  try {
+    localStorage.setItem(draftStorageKey(ownerId), JSON.stringify({ points, elapsedSeconds, trailId }));
+  } catch {
+    // The active walk can continue in memory when browser storage is unavailable or full.
+  }
+}
+
+function clearWalkDraft(ownerId: string | null) {
+  try {
+    localStorage.removeItem(draftStorageKey(ownerId));
+  } catch {
+    // Nothing to clear when browser storage is unavailable.
+  }
+}
+
+function readDarkMode() {
+  try {
+    return localStorage.getItem(themeKey) === 'true';
+  } catch {
+    return false;
+  }
+}
 
 async function api<T>(url: string, options: RequestInit = {}): Promise<T> {
   const response = await fetch(url, {
@@ -120,12 +227,49 @@ function writeLocalWalks(walks: SavedWalk[]) {
   }
 }
 
+function writeVisibleWalks(walks: SavedWalk[], ownerId: string | null) {
+  writeLocalWalks(mergeVisibleWalks(walks, readLocalWalks(), ownerId));
+}
+
 function Recenter({ position, follow }: { position: [number, number] | null; follow: boolean }) {
   const map = useMap();
   useEffect(() => {
     if (position && follow) map.setView(position, Math.max(map.getZoom(), 15), { animate: true });
   }, [follow, map, position]);
   return null;
+}
+
+function TrailCenter({
+  trail,
+  currentPosition,
+}: {
+  trail: Trail | null;
+  currentPosition: [number, number] | null;
+}) {
+  const map = useMap();
+  useEffect(() => {
+    if (
+      !currentPosition &&
+      trail?.verifiedGeometryAt &&
+      trail.startLatitude !== null &&
+      trail.startLongitude !== null
+    ) {
+      map.setView([trail.startLatitude, trail.startLongitude], 13, { animate: true });
+    }
+  }, [currentPosition, map, trail?.id, trail?.verifiedGeometryAt, trail?.startLatitude, trail?.startLongitude]);
+  return null;
+}
+
+function ResetMap({ trail }: { trail: Trail | null }) {
+  const map = useMap();
+  const reset = () => {
+    if (trail?.verifiedGeometryAt && trail.startLatitude !== null && trail.startLongitude !== null) {
+      map.setView([trail.startLatitude, trail.startLongitude], 13, { animate: true });
+    } else {
+      map.setView([52.3, -3.7], 7, { animate: true });
+    }
+  };
+  return <button className="reset-map" onClick={reset}>Reset map</button>;
 }
 
 function RouteMap({
@@ -139,21 +283,36 @@ function RouteMap({
   track: TrackPoint[];
   follow: boolean;
 }) {
-  const [center, setCenter] = useState<[number, number]>([52.3, -3.7]);
-  useEffect(() => {
-    if (currentPosition && follow) setCenter(currentPosition);
-  }, [currentPosition, follow]);
+  const center: [number, number] =
+    trail?.verifiedGeometryAt && trail.startLatitude !== null && trail.startLongitude !== null
+      ? [trail.startLatitude, trail.startLongitude]
+      : [52.3, -3.7];
 
   return (
-    <MapContainer center={center} zoom={7} scrollWheelZoom className="map-canvas">
+    <MapContainer center={center} zoom={trail?.verifiedGeometryAt ? 13 : 7} scrollWheelZoom className="map-canvas">
       <TileLayer
         attribution='&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors'
         url="https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png"
       />
-      {trail?.routeGeometry && <GeoJSON data={trail.routeGeometry} />}
-      {trail?.startLatitude != null && trail.startLongitude != null && (
+      {trail?.routeGeometry && trail.verifiedGeometryAt && <GeoJSON data={trail.routeGeometry} />}
+      {trail?.verifiedGeometryAt && trail.startLatitude != null && trail.startLongitude != null && (
         <CircleMarker center={[trail.startLatitude, trail.startLongitude]} radius={8} pathOptions={{ color: '#b66d36' }} />
       )}
+      {trail?.pointsOfInterest?.filter(
+        (place) => place.verifiedAt && place.latitude !== null && place.longitude !== null,
+      ).map((place) => {
+        const websiteUrl = safeWebsiteUrl(place.websiteUrl);
+        return (
+          <CircleMarker key={place.id} center={[place.latitude!, place.longitude!]} radius={6} pathOptions={{ color: '#b66d36', fillColor: '#f1d8ae', fillOpacity: 1 }}>
+            <Popup>
+              <strong>{place.name}</strong><br />
+              {place.category.replaceAll('_', ' ').toLowerCase()}
+              {place.description && <><br />{place.description}</>}
+              {websiteUrl && <><br /><a href={websiteUrl} target="_blank" rel="noreferrer">Website</a></>}
+            </Popup>
+          </CircleMarker>
+        );
+      })}
       {track.length > 1 && (
         <GeoJSON
           data={{
@@ -171,20 +330,28 @@ function RouteMap({
         <CircleMarker center={currentPosition} radius={8} pathOptions={{ color: '#2877db', fillColor: '#2877db', fillOpacity: 0.9 }} />
       )}
       <Recenter position={currentPosition} follow={follow} />
+      <TrailCenter trail={trail} currentPosition={currentPosition} />
+      <ResetMap trail={trail} />
     </MapContainer>
   );
 }
 
 function App() {
   const [screen, setScreen] = useState<Screen>('discover');
-  const [trails, setTrails] = useState<Trail[]>(trailExamples);
+  const [trails, setTrails] = useState<Trail[]>(readCachedTrails);
   const [selectedTrail, setSelectedTrail] = useState<Trail | null>(null);
   const [search, setSearch] = useState('');
   const [parkFilter, setParkFilter] = useState('');
   const [difficultyFilter, setDifficultyFilter] = useState('');
   const [distanceFilter, setDistanceFilter] = useState('');
-  const [walks, setWalks] = useState<SavedWalk[]>(readLocalWalks);
+  const [walks, setWalks] = useState<SavedWalk[]>(() =>
+    readLocalWalks().filter((walk) => !walk.ownerId),
+  );
   const [user, setUser] = useState<User | null>(null);
+  const [favourites, setFavourites] = useState<string[]>([]);
+  const [reviewComment, setReviewComment] = useState('');
+  const [reviewRating, setReviewRating] = useState(5);
+  const [reviewError, setReviewError] = useState('');
   const [phase, setPhase] = useState<TrackingPhase>('idle');
   const [points, setPoints] = useState<TrackPoint[]>([]);
   const [elapsedSeconds, setElapsedSeconds] = useState(0);
@@ -192,41 +359,100 @@ function App() {
   const [accuracy, setAccuracy] = useState<number | null>(null);
   const [statusMessage, setStatusMessage] = useState('');
   const [followUser, setFollowUser] = useState(true);
-  const [darkMode, setDarkMode] = useState(() => localStorage.getItem(themeKey) === 'true');
+  const [darkMode, setDarkMode] = useState(readDarkMode);
   const [walkName, setWalkName] = useState('');
   const [authMode, setAuthMode] = useState<'login' | 'register'>('login');
   const [authError, setAuthError] = useState('');
   const [authBusy, setAuthBusy] = useState(false);
+  const [authLoaded, setAuthLoaded] = useState(false);
+  const [savingWalk, setSavingWalk] = useState(false);
   const startedAtRef = useRef(0);
   const elapsedBaseRef = useRef(0);
+  const pointsRef = useRef<TrackPoint[]>([]);
+  const ownerIdRef = useRef<string | null>(null);
   const watchIdRef = useRef<number | null>(null);
+  const savingWalkRef = useRef(false);
+
+  const restoreWalkDraft = useCallback((ownerId: string | null) => {
+    ownerIdRef.current = ownerId;
+    const draft = readWalkDraft(ownerId);
+    if (!draft) return;
+    pointsRef.current = draft.points;
+    setPoints(draft.points);
+    setElapsedSeconds(draft.elapsedSeconds);
+    elapsedBaseRef.current = draft.elapsedSeconds;
+    const lastPoint = draft.points.at(-1);
+    setCurrentPosition(lastPoint ? [lastPoint.latitude, lastPoint.longitude] : null);
+    setSelectedTrail(trailExamples.find((trail) => trail.id === draft.trailId) ?? null);
+    setPhase('paused');
+    setStatusMessage('An interrupted walk was saved on this device. Resume it or finish and save it.');
+  }, []);
 
   useEffect(() => {
     document.documentElement.dataset.theme = darkMode ? 'dark' : 'light';
-    localStorage.setItem(themeKey, String(darkMode));
+    try {
+      localStorage.setItem(themeKey, String(darkMode));
+    } catch {
+      // Theme selection remains active in memory for this page.
+    }
   }, [darkMode]);
 
   useEffect(() => {
     void api<Trail[]>('/api/trails')
       .then((result) => {
-        if (result.length) setTrails(result);
+        if (result.length) {
+          setTrails(result);
+          try {
+            localStorage.setItem(trailCacheKey, JSON.stringify(result));
+          } catch {
+            // Route discovery remains available for this session without local storage.
+          }
+        }
       })
       .catch(() => undefined);
     void api<{ user: User | null }>('/api/auth/me')
-      .then(({ user: currentUser }) => setUser(currentUser))
-      .catch(() => undefined);
-  }, []);
+      .then(({ user: currentUser }) => {
+        setUser(currentUser);
+        restoreWalkDraft(currentUser?.id ?? null);
+        setAuthLoaded(true);
+      })
+      .catch(() => {
+        restoreWalkDraft(null);
+        setAuthLoaded(true);
+      });
+  }, [restoreWalkDraft]);
 
   useEffect(() => {
     if (!user) return;
     void api<SavedWalk[]>('/api/walks')
       .then((remoteWalks) => {
         const remoteIds = new Set(remoteWalks.map((walk) => walk.id));
-        const localOnly = readLocalWalks().filter((walk) => walk.pending || !remoteIds.has(walk.id));
-        const combined = [...remoteWalks, ...localOnly];
-        setWalks(combined);
-        writeLocalWalks(combined);
+        const allLocal = readLocalWalks();
+        const localOnly = allLocal.filter(
+          (walk) =>
+            (!walk.ownerId || walk.ownerId === user.id) &&
+            (walk.pending || !remoteIds.has(walk.id)),
+        );
+        const otherAccounts = allLocal.filter((walk) => walk.ownerId && walk.ownerId !== user.id);
+        const ownedRemoteWalks = remoteWalks.map((walk) => ({
+          ...walk,
+          ownerId: user.id,
+          remoteId: walk.id,
+        }));
+        const visibleWalks = [...ownedRemoteWalks, ...localOnly];
+        setWalks(visibleWalks);
+        writeLocalWalks([...visibleWalks, ...otherAccounts]);
       })
+      .catch(() => undefined);
+  }, [user]);
+
+  useEffect(() => {
+    if (!user) {
+      setFavourites([]);
+      return;
+    }
+    void api<Array<{ trailId: string }>>('/api/favourites')
+      .then((result) => setFavourites(result.map((entry) => entry.trailId)))
       .catch(() => undefined);
   }, [user]);
 
@@ -247,10 +473,18 @@ function App() {
         };
         setCurrentPosition([point.latitude, point.longitude]);
         setAccuracy(point.accuracyMeters ?? null);
-        setPoints((previous) => {
-          if (previous.at(-1)?.recordedAt === point.recordedAt) return previous;
-          return [...previous, point];
-        });
+        const previousPoint = pointsRef.current.at(-1);
+        if (previousPoint?.recordedAt !== point.recordedAt) {
+          const updated = [...pointsRef.current, point];
+          pointsRef.current = updated;
+          setPoints(updated);
+          storeWalkDraft(
+            updated,
+            elapsedSecondsAt(elapsedBaseRef.current, startedAtRef.current, Date.now()),
+            selectedTrail?.id ?? null,
+            ownerIdRef.current,
+          );
+        }
         setStatusMessage(
           position.coords.accuracy > 100
             ? 'GPS accuracy is low. Your recorded track may be less precise.'
@@ -275,29 +509,25 @@ function App() {
       if (watchIdRef.current !== null) navigator.geolocation.clearWatch(watchIdRef.current);
       watchIdRef.current = null;
     };
-  }, [phase]);
+  }, [phase, selectedTrail?.id]);
 
   useEffect(() => {
     if (phase !== 'tracking') return;
     const timer = window.setInterval(() => {
-      setElapsedSeconds(elapsedBaseRef.current + Math.floor((Date.now() - startedAtRef.current) / 1000));
+      setElapsedSeconds(elapsedSecondsAt(elapsedBaseRef.current, startedAtRef.current, Date.now()));
     }, 1000);
     return () => window.clearInterval(timer);
   }, [phase]);
 
-  const filteredTrails = useMemo(() => {
-    const query = search.trim().toLowerCase();
-    return trails.filter((trail) => {
-      const matchesName = !query || `${trail.name} ${trail.nationalPark}`.toLowerCase().includes(query);
-      const matchesPark = !parkFilter || trail.nationalPark === parkFilter;
-      const matchesDifficulty = !difficultyFilter || trail.difficulty === difficultyFilter;
-      const matchesDistance =
-        !distanceFilter ||
-        (trail.distanceMeters !== null &&
-          trail.distanceMeters <= Number(distanceFilter) * 1000);
-      return matchesName && matchesPark && matchesDifficulty && matchesDistance;
-    });
-  }, [trails, search, parkFilter, difficultyFilter, distanceFilter]);
+  const filteredTrails = useMemo(
+    () => filterTrails(trails, {
+      search,
+      nationalPark: parkFilter,
+      difficulty: difficultyFilter,
+      maximumDistanceKm: distanceFilter ? Number(distanceFilter) : null,
+    }),
+    [trails, search, parkFilter, difficultyFilter, distanceFilter],
+  );
 
   const totalDistance = walks.reduce((sum, walk) => sum + walk.distanceMeters, 0);
   const totalTime = walks.reduce((sum, walk) => sum + walk.durationSeconds, 0);
@@ -313,15 +543,21 @@ function App() {
   const parkOptions = [...new Set(trails.map((trail) => trail.nationalPark))].sort();
 
   const startTracking = () => {
+    if (!authLoaded) {
+      setStatusMessage('Checking your saved session before starting the tracker.');
+      return;
+    }
     if (!navigator.geolocation) {
       setStatusMessage('This browser does not support GPS location.');
       return;
     }
     if (phase === 'idle') {
+      pointsRef.current = [];
       setPoints([]);
       setCurrentPosition(null);
       elapsedBaseRef.current = 0;
       setElapsedSeconds(0);
+      clearWalkDraft(ownerIdRef.current);
     }
     startedAtRef.current = Date.now();
     setStatusMessage('Waiting for a GPS fix. Location is only collected while this walk is active.');
@@ -329,74 +565,97 @@ function App() {
   };
 
   const pauseTracking = () => {
-    elapsedBaseRef.current += Math.floor((Date.now() - startedAtRef.current) / 1000);
+    elapsedBaseRef.current = elapsedSecondsAt(elapsedBaseRef.current, startedAtRef.current, Date.now());
     setElapsedSeconds(elapsedBaseRef.current);
+    storeWalkDraft(pointsRef.current, elapsedBaseRef.current, selectedTrail?.id ?? null, ownerIdRef.current);
     setPhase('paused');
     setStatusMessage('Walk paused. GPS recording has stopped.');
   };
 
   const finishTracking = () => {
     if (phase === 'tracking') {
-      elapsedBaseRef.current += Math.floor((Date.now() - startedAtRef.current) / 1000);
+      elapsedBaseRef.current = elapsedSecondsAt(elapsedBaseRef.current, startedAtRef.current, Date.now());
     }
     setElapsedSeconds(elapsedBaseRef.current);
+    storeWalkDraft(pointsRef.current, elapsedBaseRef.current, selectedTrail?.id ?? null, ownerIdRef.current);
     setPhase('finished');
     setWalkName(`${selectedTrail?.name ?? 'My walk'} · ${new Date().toLocaleDateString()}`);
     setStatusMessage('Walk finished. Save it to keep this GPS track in your history.');
   };
 
   const saveWalk = async () => {
+    if (savingWalkRef.current) return;
     if (!walkName.trim() || points.length < 2) {
       setStatusMessage('A saved walk needs a name and at least two GPS points.');
       return;
     }
-    const distanceMeters = calculateDistanceMeters(points);
-    const walk: SavedWalk = {
-      id: `local-${crypto.randomUUID()}`,
-      name: walkName.trim(),
-      completedAt: new Date().toISOString(),
-      trailId: selectedTrail?.id ?? null,
-      trailName: selectedTrail?.name ?? null,
-      distanceMeters,
-      durationSeconds: elapsedSeconds,
-      averageSpeedMps: elapsedSeconds > 0 ? distanceMeters / elapsedSeconds : 0,
-      points,
-      pending: Boolean(user),
-    };
-    let updated = [walk, ...walks];
-    if (user) {
-      try {
-        const saved = await api<SavedWalk>('/api/walks', {
-          method: 'POST',
-          body: JSON.stringify({
-            name: walk.name,
-            trailId: walk.trailId,
-            durationSeconds: walk.durationSeconds,
-            points: walk.points,
-          }),
-        });
-        updated = [{ ...saved, trailName: walk.trailName, pending: false }, ...walks];
-      } catch {
-        setStatusMessage('Saved on this device. It will sync to your account when you are online.');
+    savingWalkRef.current = true;
+    setSavingWalk(true);
+    try {
+      const distanceMeters = calculateDistanceMeters(points);
+      const walk: SavedWalk = {
+        id: `local-${crypto.randomUUID()}`,
+        name: walkName.trim(),
+        completedAt: new Date().toISOString(),
+        trailId: selectedTrail?.id ?? null,
+        trailName: selectedTrail?.name ?? null,
+        distanceMeters,
+        durationSeconds: elapsedSeconds,
+        averageSpeedMps: elapsedSeconds > 0 ? distanceMeters / elapsedSeconds : 0,
+        points,
+        pending: Boolean(user),
+        ownerId: user?.id,
+      };
+      let updated = [walk, ...walks];
+      if (user) {
+        try {
+          const saved = await api<SavedWalk>('/api/walks', {
+            method: 'POST',
+            body: JSON.stringify({
+              clientId: walk.id,
+              name: walk.name,
+              trailId: walk.trailId,
+              durationSeconds: walk.durationSeconds,
+              points: walk.points,
+            }),
+          });
+          updated = [{
+            ...saved,
+            trailName: walk.trailName,
+            pending: false,
+            ownerId: user.id,
+            remoteId: saved.id,
+          }, ...walks];
+        } catch {
+          setStatusMessage('Saved on this device. It will sync to your account when you are online.');
+        }
       }
+      setWalks(updated);
+      writeVisibleWalks(updated, user?.id ?? null);
+      clearWalkDraft(ownerIdRef.current);
+      setPhase('idle');
+      pointsRef.current = [];
+      setPoints([]);
+      elapsedBaseRef.current = 0;
+      setElapsedSeconds(0);
+      setScreen('history');
+    } finally {
+      savingWalkRef.current = false;
+      setSavingWalk(false);
     }
-    setWalks(updated);
-    writeLocalWalks(updated);
-    setPhase('idle');
-    setPoints([]);
-    elapsedBaseRef.current = 0;
-    setElapsedSeconds(0);
-    setScreen('history');
   };
 
   const syncPendingWalks = useCallback(async () => {
     if (!user || !navigator.onLine) return;
-    const pending = readLocalWalks().filter((walk) => walk.pending);
+    const pending = readLocalWalks().filter(
+      (walk) => walk.pending && walk.ownerId === user.id,
+    );
     for (const walk of pending) {
       try {
         const saved = await api<SavedWalk>('/api/walks', {
           method: 'POST',
           body: JSON.stringify({
+            clientId: walk.id,
             name: walk.name,
             trailId: walk.trailId,
             durationSeconds: walk.durationSeconds,
@@ -404,10 +663,18 @@ function App() {
           }),
         });
         const updated = readLocalWalks().map((entry) =>
-          entry.id === walk.id ? { ...saved, trailName: walk.trailName, pending: false } : entry,
+          entry.id === walk.id
+            ? {
+                ...saved,
+                trailName: walk.trailName,
+                pending: false,
+                ownerId: user.id,
+                remoteId: saved.id,
+              }
+            : entry,
         );
         writeLocalWalks(updated);
-        setWalks(updated);
+        setWalks(visibleWalksForOwner(updated, user.id));
       } catch {
         return;
       }
@@ -422,9 +689,9 @@ function App() {
 
   const deleteWalk = async (walk: SavedWalk) => {
     if (!window.confirm(`Delete “${walk.name}”? This cannot be undone.`)) return;
-    if (user && !walk.pending && !walk.id.startsWith('local-')) {
+    if (user && walk.remoteId) {
       try {
-        await api(`/api/walks/${encodeURIComponent(walk.id)}`, { method: 'DELETE' });
+        await api(`/api/walks/${encodeURIComponent(walk.remoteId)}`, { method: 'DELETE' });
       } catch (error) {
         setStatusMessage(error instanceof Error ? error.message : 'Could not delete the saved walk.');
         return;
@@ -432,7 +699,7 @@ function App() {
     }
     const updated = walks.filter((entry) => entry.id !== walk.id);
     setWalks(updated);
-    writeLocalWalks(updated);
+    writeVisibleWalks(updated, user?.id ?? null);
     if (selectedTrail && walk.points.length) setSelectedTrail(null);
   };
 
@@ -469,9 +736,45 @@ function App() {
     download(content, type, `${safeFileName(walk.name)}.${extension}`);
   };
 
+  const shareWalk = async (walk: SavedWalk) => {
+    if (!navigator.share) {
+      setStatusMessage('Sharing is not available in this browser. You can export the GPX or GeoJSON file instead.');
+      return;
+    }
+    const file = new File(
+      [
+        JSON.stringify({
+          type: 'Feature',
+          properties: { name: walk.name, completedAt: walk.completedAt },
+          geometry: {
+            type: 'LineString',
+            coordinates: walk.points.map((point) => [point.longitude, point.latitude]),
+          },
+        }),
+      ],
+      `${safeFileName(walk.name)}.geojson`,
+      { type: 'application/geo+json' },
+    );
+    try {
+      if (navigator.canShare?.({ files: [file] })) {
+        await navigator.share({ title: walk.name, text: 'My recorded walk from Rambling Walker', files: [file] });
+      } else {
+        await navigator.share({
+          title: walk.name,
+          text: `${walk.name}: ${formatDistance(walk.distanceMeters)} in ${formatDuration(walk.durationSeconds)}.`,
+        });
+      }
+    } catch (error) {
+      if (error instanceof Error && error.name !== 'AbortError') {
+        setStatusMessage('Could not share this walk. You can export its track instead.');
+      }
+    }
+  };
+
   const importGpx = async (file?: File) => {
     if (!file) return;
     try {
+      if (file.size > 20 * 1024 * 1024) throw new Error('GPX files must be smaller than 20 MB.');
       const xml = new DOMParser().parseFromString(await file.text(), 'application/xml');
       if (xml.querySelector('parsererror')) throw new Error('This GPX file could not be read.');
       const parsedPoints: TrackPoint[] = Array.from(xml.getElementsByTagNameNS('*', 'trkpt'))
@@ -502,7 +805,7 @@ function App() {
       const durationSeconds = Math.max(0, Math.floor((end - start) / 1000));
       const name = xml.getElementsByTagNameNS('*', 'name')[0]?.textContent?.trim() || file.name.replace(/\.gpx$/i, '');
       const imported: SavedWalk = {
-        id: `local-${crypto.randomUUID()}`,
+        id: crypto.randomUUID(),
         name,
         completedAt: new Date().toISOString(),
         trailId: null,
@@ -512,10 +815,11 @@ function App() {
         averageSpeedMps: durationSeconds ? distanceMeters / durationSeconds : 0,
         points: parsedPoints,
         pending: false,
+        ownerId: user?.id,
       };
       const updated = [imported, ...walks];
       setWalks(updated);
-      writeLocalWalks(updated);
+      writeVisibleWalks(updated, user?.id ?? null);
       setStatusMessage('GPX track imported on this device.');
     } catch (error) {
       setStatusMessage(error instanceof Error ? error.message : 'Could not import that GPX file.');
@@ -534,6 +838,14 @@ function App() {
         body: JSON.stringify(body),
       });
       setUser(result.user);
+      const previousOwnerId = ownerIdRef.current;
+      if (phase !== 'idle' && pointsRef.current.length) {
+        storeWalkDraft(pointsRef.current, elapsedSeconds, selectedTrail?.id ?? null, result.user.id);
+        clearWalkDraft(previousOwnerId);
+        ownerIdRef.current = result.user.id;
+      } else {
+        restoreWalkDraft(result.user.id);
+      }
     } catch (error) {
       setAuthError(error instanceof Error ? error.message : 'Could not sign in.');
     } finally {
@@ -541,21 +853,114 @@ function App() {
     }
   };
 
+  const selectTrail = async (trail: Trail) => {
+    setSelectedTrail(readCachedTrail(trail.id) ?? trail);
+    setScreen('map');
+    try {
+      const detailed = await api<Trail>(`/api/trails/${encodeURIComponent(trail.id)}`);
+      setSelectedTrail(detailed);
+      try {
+        localStorage.setItem(`${trailCacheKey}.${trail.id}`, JSON.stringify(detailed));
+      } catch {
+        // The current trail remains available in memory if local storage is full.
+      }
+    } catch {
+      // Cached trail information remains usable while offline.
+    }
+  };
+
+  const toggleFavourite = async (trail: Trail) => {
+    if (!user) {
+      setStatusMessage('Sign in to save favourite trails.');
+      setScreen('account');
+      return;
+    }
+    const alreadySaved = favourites.includes(trail.id);
+    try {
+      await api(`/api/favourites/${encodeURIComponent(trail.id)}`, {
+        method: alreadySaved ? 'DELETE' : 'PUT',
+      });
+      setFavourites((previous) =>
+        alreadySaved ? previous.filter((id) => id !== trail.id) : [...previous, trail.id],
+      );
+    } catch (error) {
+      setStatusMessage(error instanceof Error ? error.message : 'Could not update favourites.');
+    }
+  };
+
+  const submitReview = async (event: React.FormEvent<HTMLFormElement>) => {
+    event.preventDefault();
+    if (!selectedTrail) return;
+    setReviewError('');
+    try {
+      const review = await api<NonNullable<Trail['reviews']>[number]>(
+        `/api/trails/${encodeURIComponent(selectedTrail.id)}/reviews`,
+        {
+          method: 'POST',
+          body: JSON.stringify({ rating: reviewRating, comment: reviewComment }),
+        },
+      );
+      setSelectedTrail({
+        ...selectedTrail,
+        reviews: [review, ...(selectedTrail.reviews ?? []).filter((entry) => entry.user.username !== review.user.username)],
+      });
+      setReviewComment('');
+    } catch (error) {
+      setReviewError(error instanceof Error ? error.message : 'Could not save your review.');
+    }
+  };
+
   const signOut = async () => {
+    if (phase === 'tracking') pauseTracking();
     try {
       await api('/api/auth/logout', { method: 'POST' });
     } finally {
       setUser(null);
+      setFavourites([]);
+      setWalks(visibleWalksForOwner(readLocalWalks(), null));
+      ownerIdRef.current = null;
+      pointsRef.current = [];
+      setPoints([]);
+      setCurrentPosition(null);
+      setElapsedSeconds(0);
+      elapsedBaseRef.current = 0;
+      setPhase('idle');
     }
   };
 
   const resetTracking = () => {
     if (phase === 'tracking' || phase === 'paused') return;
+    pointsRef.current = [];
     setPoints([]);
     setElapsedSeconds(0);
     elapsedBaseRef.current = 0;
     setPhase('idle');
+    clearWalkDraft(ownerIdRef.current);
     setStatusMessage('');
+  };
+
+  const locateUser = () => {
+    if (!navigator.geolocation) {
+      setStatusMessage('This browser does not support GPS location.');
+      return;
+    }
+    setStatusMessage('Requesting your location. This one-time fix will not start a walk.');
+    navigator.geolocation.getCurrentPosition(
+      (position) => {
+        setCurrentPosition([position.coords.latitude, position.coords.longitude]);
+        setAccuracy(position.coords.accuracy);
+        setFollowUser(true);
+        setStatusMessage('');
+      },
+      (error) => {
+        setStatusMessage(
+          error.code === error.PERMISSION_DENIED
+            ? 'Location permission was denied. Allow location access in your browser settings to centre the map.'
+            : 'Could not get a location fix. Try again somewhere with a clearer view of the sky.',
+        );
+      },
+      { enableHighAccuracy: true, maximumAge: 5000, timeout: 20000 },
+    );
   };
 
   return (
@@ -604,6 +1009,23 @@ function App() {
               </section>
             )}
 
+            {user && walks.length > 0 && (
+              <section className="recent-walks">
+                <div className="section-heading">
+                  <div><p className="eyebrow">Your walking history</p><h2>Recently completed</h2></div>
+                  <button className="text-button" onClick={() => setScreen('history')}>View all →</button>
+                </div>
+                <div className="recent-walk-list">
+                  {walks.slice(0, 3).map((walk) => (
+                    <button className="recent-walk" key={walk.id} onClick={() => setScreen('history')}>
+                      <span>{walk.name}</span>
+                      <strong>{formatDistance(walk.distanceMeters)}</strong>
+                    </button>
+                  ))}
+                </div>
+              </section>
+            )}
+
             <section className="section-block">
               <div className="section-heading">
                 <div><p className="eyebrow">Made for wandering</p><h2>Find a trail</h2></div>
@@ -636,7 +1058,11 @@ function App() {
                   {filteredTrails.map((trail, index) => (
                     <article className="trail-card" key={trail.id}>
                       <div className={`trail-art trail-art-${index % 3}`} aria-hidden="true">
-                        <span className="trail-art-label">{trail.distanceMeters ? formatDistance(trail.distanceMeters) : 'DETAILS PENDING'}</span>
+                        <span className="trail-art-label">
+                          {trail.verifiedGeometryAt && trail.distanceMeters
+                            ? formatDistance(trail.distanceMeters)
+                            : 'DETAILS PENDING'}
+                        </span>
                         <span className="trail-art-symbol">{['⌁', '⌖', '⌂'][index % 3]}</span>
                       </div>
                       <div className="trail-card-content">
@@ -645,7 +1071,14 @@ function App() {
                         <p>{trail.description}</p>
                         <div className="trail-card-footer">
                           <span className="pending-tag">Awaiting verified route data</span>
-                          <button className="text-button" onClick={() => { setSelectedTrail(trail); setScreen('map'); }}>View map <span aria-hidden="true">→</span></button>
+                          <button
+                            className="text-button"
+                            aria-label={favourites.includes(trail.id) ? `Remove ${trail.name} from favourites` : `Add ${trail.name} to favourites`}
+                            onClick={() => void toggleFavourite(trail)}
+                          >
+                            {favourites.includes(trail.id) ? '♥ Saved' : '♡ Save'}
+                          </button>
+                          <button className="text-button" onClick={() => void selectTrail(trail)}>View map <span aria-hidden="true">→</span></button>
                         </div>
                       </div>
                     </article>
@@ -660,8 +1093,9 @@ function App() {
           <section className="map-page">
             <div className="map-toolbar">
               <div><p className="eyebrow">OpenStreetMap</p><h1>{selectedTrail?.name ?? 'Explore the map'}</h1></div>
-              <button className="button button-outline" onClick={() => { setFollowUser(true); if (currentPosition) setStatusMessage('Map centred on your current location.'); }}>My location</button>
+              <button className="button button-outline" onClick={locateUser}>My location</button>
             </div>
+            {statusMessage && <p className="status-message" role="status">{statusMessage}</p>}
             <div className="map-layout">
               <div className="map-frame">
                 <RouteMap trail={selectedTrail} currentPosition={currentPosition} track={points} follow={followUser} />
@@ -679,6 +1113,35 @@ function App() {
                     <p className="muted">{selectedTrail.nationalPark}</p>
                     <p>{selectedTrail.description}</p>
                     <div className="notice-box"><strong>Route details being verified</strong><span>We won’t draw or describe a route until its geometry and trailhead have been checked.</span></div>
+                    {selectedTrail.pointsOfInterest?.length ? (
+                      <div className="poi-list">
+                        <p className="eyebrow">Verified nearby places</p>
+                        {selectedTrail.pointsOfInterest.map((place) => (
+                          <div key={place.id}><strong>{place.name}</strong><span>{place.category.replaceAll('_', ' ').toLowerCase()}</span></div>
+                        ))}
+                      </div>
+                    ) : null}
+                    <div className="review-section">
+                      <p className="eyebrow">Walkers’ notes</p>
+                      {selectedTrail.reviews?.length ? selectedTrail.reviews.map((review) => (
+                        <article className="review-item" key={review.id}>
+                          <strong>{'★'.repeat(review.rating)}{'☆'.repeat(5 - review.rating)} <span>{review.user.username}</span></strong>
+                          <p>{review.comment}</p>
+                        </article>
+                      )) : <p className="muted">No reviews yet.</p>}
+                      {user ? (
+                        <form className="review-form" onSubmit={(event) => void submitReview(event)}>
+                          <label>Rating
+                            <select value={reviewRating} onChange={(event) => setReviewRating(Number(event.target.value))}>
+                              {[5, 4, 3, 2, 1].map((rating) => <option value={rating} key={rating}>{rating} stars</option>)}
+                            </select>
+                          </label>
+                          <label>Your note<textarea value={reviewComment} onChange={(event) => setReviewComment(event.target.value)} maxLength={1000} required /></label>
+                          {reviewError && <p className="error-message" role="alert">{reviewError}</p>}
+                          <button className="button button-outline" type="submit">Post review</button>
+                        </form>
+                      ) : <button className="text-button" onClick={() => setScreen('account')}>Sign in to leave a review</button>}
+                    </div>
                     <button className="button button-primary full-button" onClick={() => setScreen('track')}>Track my own walk</button>
                   </>
                 ) : (
@@ -704,13 +1167,13 @@ function App() {
             <div className="tracker-layout">
               <div className="tracker-map map-frame">
                 <RouteMap trail={selectedTrail} currentPosition={currentPosition} track={points} follow={followUser} />
-                <button className="follow-toggle" onClick={() => { setFollowUser(true); if (currentPosition) setStatusMessage('Map centred on your current location.'); }}>⌖ &nbsp;My location</button>
+                <button className="follow-toggle" onClick={locateUser}>⌖ &nbsp;My location</button>
               </div>
               <div className="tracker-panel">
                 <div className="tracker-stats">
                   <div className="stat-large"><span>Distance</span><strong>{formatDistance(trackDistance)}</strong></div>
                   <div className="stat-large"><span>Duration</span><strong>{formatDuration(elapsedSeconds)}</strong></div>
-                  <div><span>Current speed</span><strong>{currentSpeed === null ? '—' : `${currentSpeed.toFixed(1)} km/h`}</strong></div>
+                  <div><span>Current speed</span><strong>{phase !== 'tracking' || currentSpeed === null ? '—' : `${currentSpeed.toFixed(1)} km/h`}</strong></div>
                   <div><span>Average speed</span><strong>{trackDistance ? `${averageSpeed.toFixed(1)} km/h` : '—'}</strong></div>
                   <div><span>GPS accuracy</span><strong>{accuracy === null ? 'Waiting for fix' : `±${Math.round(accuracy)} m`}</strong></div>
                   <div><span>Coordinates</span><strong className="coordinates">{currentPosition ? `${currentPosition[0].toFixed(5)}, ${currentPosition[1].toFixed(5)}` : 'Not available'}</strong></div>
@@ -729,8 +1192,10 @@ function App() {
                   {phase === 'finished' && points.length >= 2 && (
                     <div className="save-walk">
                       <label>Walk name<input value={walkName} maxLength={100} onChange={(event) => setWalkName(event.target.value)} /></label>
-                      <button className="button button-primary" onClick={() => void saveWalk()}>Save walk</button>
-                      <button className="text-button" onClick={() => { setPhase('idle'); setPoints([]); setElapsedSeconds(0); }}>Discard walk</button>
+                      <button className="button button-primary" disabled={savingWalk} onClick={() => void saveWalk()}>
+                        {savingWalk ? 'Saving…' : 'Save walk'}
+                      </button>
+                      <button className="text-button" onClick={() => { setPhase('idle'); pointsRef.current = []; setPoints([]); setElapsedSeconds(0); clearWalkDraft(ownerIdRef.current); }}>Discard walk</button>
                     </div>
                   )}
                   {phase === 'finished' && points.length < 2 && <button className="button button-outline" onClick={resetTracking}>Reset tracker</button>}
@@ -760,6 +1225,7 @@ function App() {
                     <div className="history-actions">
                       <button className="text-button" onClick={() => exportWalk(walk, 'gpx')}>GPX</button>
                       <button className="text-button" onClick={() => exportWalk(walk, 'geojson')}>GeoJSON</button>
+                      <button className="text-button" onClick={() => void shareWalk(walk)}>Share</button>
                       <button className="text-button danger-text" onClick={() => void deleteWalk(walk)}>Delete</button>
                     </div>
                   </article>
@@ -782,7 +1248,84 @@ function App() {
                   <div className="summary-card"><span>Distance</span><strong>{formatDistance(totalDistance)}</strong></div>
                   <div className="summary-card"><span>Time</span><strong>{formatDuration(totalTime)}</strong></div>
                 </div>
+                {favourites.length > 0 && (
+                  <div className="favourite-list">
+                    <p className="eyebrow">Favourite trails</p>
+                    {trails.filter((trail) => favourites.includes(trail.id)).map((trail) => (
+                      <button key={trail.id} className="text-button" onClick={() => void selectTrail(trail)}>{trail.name} →</button>
+                    ))}
+                  </div>
+                )}
+                <form className="account-form" onSubmit={async (event) => {
+                  event.preventDefault();
+                  const form = new FormData(event.currentTarget);
+                  try {
+                    const result = await api<{ user: User }>('/api/auth/me', {
+                      method: 'PATCH',
+                      body: JSON.stringify({ firstName: form.get('firstName'), surname: form.get('surname') }),
+                    });
+                    setUser(result.user);
+                    setStatusMessage('Profile updated.');
+                  } catch (error) {
+                    setStatusMessage(error instanceof Error ? error.message : 'Could not update profile.');
+                  }
+                }}>
+                  <p className="eyebrow">Profile details</p>
+                  <div className="form-row">
+                    <label>First name<input name="firstName" defaultValue={user.firstName} maxLength={60} required /></label>
+                    <label>Surname<input name="surname" defaultValue={user.surname} maxLength={60} required /></label>
+                  </div>
+                  <button className="button button-outline" type="submit">Save profile</button>
+                </form>
+                <form className="account-form" onSubmit={async (event) => {
+                  event.preventDefault();
+                  const form = event.currentTarget;
+                  const values = new FormData(form);
+                  try {
+                    await api('/api/auth/password', {
+                      method: 'PUT',
+                      body: JSON.stringify({ currentPassword: values.get('currentPassword'), newPassword: values.get('newPassword') }),
+                    });
+                    form.reset();
+                    setStatusMessage('Password updated.');
+                  } catch (error) {
+                    setStatusMessage(error instanceof Error ? error.message : 'Could not update password.');
+                  }
+                }}>
+                  <p className="eyebrow">Change password</p>
+                  <label>Current password<input name="currentPassword" type="password" autoComplete="current-password" required /></label>
+                  <label>New password<input name="newPassword" type="password" minLength={12} maxLength={256} autoComplete="new-password" required /></label>
+                  <button className="button button-outline" type="submit">Update password</button>
+                </form>
                 <p className="privacy-note">Your saved GPS tracks are private to your account. Walks saved while offline are stored in this browser and sync when you’re back online.</p>
+                {statusMessage && <p className="status-message" role="status">{statusMessage}</p>}
+                <button className="button button-danger" onClick={async () => {
+                  if (!window.confirm('Delete your account and all account-saved walks? This cannot be undone.')) return;
+                  if (phase === 'tracking') pauseTracking();
+                  try {
+                    await api('/api/auth/me', { method: 'DELETE' });
+                    const signedInUserId = user.id;
+                    const allLocalWalks = readLocalWalks();
+                    setUser(null);
+                    const deviceWalks = allLocalWalks.filter((walk) => !walk.ownerId);
+                    const otherAccounts = allLocalWalks.filter(
+                      (walk) => walk.ownerId && walk.ownerId !== signedInUserId,
+                    );
+                    setWalks(deviceWalks);
+                    writeLocalWalks([...deviceWalks, ...otherAccounts]);
+                    setFavourites([]);
+                    clearWalkDraft(signedInUserId);
+                    ownerIdRef.current = null;
+                    pointsRef.current = [];
+                    setPoints([]);
+                    setCurrentPosition(null);
+                    setElapsedSeconds(0);
+                    elapsedBaseRef.current = 0;
+                    setPhase('idle');
+                  } catch (error) {
+                    setStatusMessage(error instanceof Error ? error.message : 'Could not delete the account.');
+                  }
+                }}>Delete account</button>
                 <button className="button button-outline" onClick={() => void signOut()}>Sign out</button>
               </div>
             ) : (
@@ -838,6 +1381,16 @@ function escapeXml(value: string) {
 
 function safeFileName(value: string) {
   return value.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '') || 'walk';
+}
+
+function safeWebsiteUrl(value: string | null) {
+  if (!value) return null;
+  try {
+    const url = new URL(value);
+    return url.protocol === 'https:' ? url.toString() : null;
+  } catch {
+    return null;
+  }
 }
 
 function download(content: string, type: string, filename: string) {
