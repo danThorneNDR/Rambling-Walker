@@ -1,4 +1,5 @@
 import type { GeoJsonObject } from 'geojson';
+import { localGuides, type Facility, type LocalGuide } from './localGuide';
 
 type Guide = {
   url: string;
@@ -15,6 +16,7 @@ export type TrailFilterRecord = {
   distanceMeters: number | null;
   verifiedGeometryAt?: string | null;
   guide?: Guide;
+  localGuide?: LocalGuide;
   country?: string;
 };
 
@@ -127,7 +129,7 @@ const welshWalks: Array<Pick<Trail, 'id' | 'name' | 'nationalPark' | 'descriptio
 ];
 
 export const trails: Trail[] = [
-  ...welshWalks.map((walk) => ({ ...walk, country: 'Wales', distanceMeters: null })),
+  ...welshWalks.map((walk) => ({ ...walk, country: 'Wales', distanceMeters: null, localGuide: localGuides[walk.id] })),
   {
     id: 'ullswater',
     name: 'Ullswater',
@@ -147,20 +149,27 @@ export type TrailFilters = {
   nationalPark?: string;
   difficulty?: string;
   maximumDistanceKm?: number | null;
+  facilities?: readonly Facility[];
 };
 
 export function filterTrails<T extends TrailFilterRecord>(trails: readonly T[], filters: TrailFilters): T[] {
   const normalize = (value: string) => value.toLowerCase().replace(/[-\s]+/g, ' ').trim();
   const search = normalize(filters.search ?? '');
   return trails.filter((trail) => {
-    const matchesSearch = !search || normalize(
+    const { sights = [], facilities = [] } = trail.localGuide ?? {};
+    const matchesSearch = !search || [
       [trail.name, trail.nationalPark, trail.guide?.start, trail.country].join(' '),
-    ).includes(search);
+      ...sights.map((sight) => sight.name),
+      ...facilities.flatMap(({ type, location }) => [type, location]),
+    ].some((value) => normalize(value).includes(search));
+    const matchesFacilities = !filters.facilities || filters.facilities.every(
+      (type) => facilities.some((facility) => facility.type === type),
+    );
     const matchesPark = !filters.nationalPark || trail.nationalPark === filters.nationalPark;
     const matchesDifficulty = !filters.difficulty || trail.difficulty === filters.difficulty;
     const maximumMeters = filters.maximumDistanceKm ? filters.maximumDistanceKm * 1000 : null;
     const distance = trailDistance(trail);
     const matchesDistance = maximumMeters === null || (distance !== null && distance <= maximumMeters);
-    return matchesSearch && matchesPark && matchesDifficulty && matchesDistance;
+    return matchesSearch && matchesFacilities && matchesPark && matchesDifficulty && matchesDistance;
   });
 }

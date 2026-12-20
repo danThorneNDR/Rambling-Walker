@@ -68,6 +68,26 @@ describe('trail search', () => {
     expect(walks.every((walk) => walk.guide && !walk.verifiedGeometryAt)).toBe(true);
   });
 
+  it('combines local sight search with every required facility and distance', () => {
+    const localGuide = {
+      sights: [{ name: 'Old Mill', description: 'Riverside ruins' }],
+      facilities: [
+        { type: 'Parking' as const, location: 'West gate' },
+        { type: 'Toilets' as const, location: 'Visitor centre' },
+      ],
+    };
+    const short = { ...trails[1], localGuide };
+    const walks = [
+      short, { ...trails[0], localGuide }, trails[1],
+      { ...short, localGuide: { ...localGuide, facilities: localGuide.facilities.slice(0, 1) } },
+    ];
+    expect(filterTrails(walks, {
+      search: 'old-mill', facilities: ['Parking', 'Toilets'], maximumDistanceKm: 5,
+    })).toEqual([short]);
+    expect(filterTrails(walks, { search: 'visitor centre', difficulty: 'EASY' })).toEqual([short]);
+    expect(filterTrails(walks, { facilities: [] })).toEqual(walks);
+  });
+
   it('finds walks by starting town and the original hyphenated summit name', () => {
     expect(filterTrails(catalogue, { search: 'Aberystwyth' })[0]?.id).toBe('constitution-hill');
     expect(filterTrails(catalogue, { search: 'Pen-y-Fan' })[0]?.id).toBe('pen-y-fan');
