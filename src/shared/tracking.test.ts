@@ -4,11 +4,24 @@ import {
   elapsedSecondsAt,
   formatDistance,
   formatDuration,
+  hikerMotion,
   isWalking,
 } from './tracking.js';
 import { filterTrails, trails as catalogue } from './trails.js';
 
 describe('walking statistics', () => {
+  it('only turns the hiker for a valid course on a moving, usable GPS fix', () => {
+    const point = { latitude: 51, longitude: -3, recordedAt: '2025-01-01T10:00:00Z' };
+    const coords = { speed: 1, heading: 0, accuracy: 8 };
+    expect(hikerMotion(undefined, point, coords)).toEqual({ walking: true, heading: 0 });
+    for (const heading of [null, NaN, -1, 360]) {
+      expect(hikerMotion(undefined, point, { ...coords, heading })).toEqual({ walking: true, heading: null });
+    }
+    for (const fix of [{ ...coords, speed: 0 }, { ...coords, accuracy: 101 }]) {
+      expect(hikerMotion(undefined, point, fix)).toEqual({ walking: false, heading: null });
+    }
+  });
+
   it('uses reported movement and falls back to GPS displacement when speed is unavailable', () => {
     const start = { latitude: 51, longitude: -3, recordedAt: '2025-01-01T10:00:00Z' };
     const next = { ...start, latitude: 51.00002, recordedAt: '2025-01-01T10:00:02Z' };

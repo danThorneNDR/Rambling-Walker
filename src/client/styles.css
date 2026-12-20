@@ -68,7 +68,11 @@ a { color: inherit; }
 .hill { position: absolute; left: -12%; width: 125%; border-radius: 50% 50% 0 0; }
 .hill-back { height: 260px; bottom: -132px; transform: rotate(-12deg); background: #78a760 url('../../archive/2013/background_banner.png') center top / 100% auto no-repeat; }
 .hill-front { height: 210px; bottom: -137px; left: 3%; transform: rotate(12deg); background: #3c7255; }
-.landscape-caption { position: absolute; bottom: 26px; right: 28px; color: #f4f6ed; font-size: 12px; letter-spacing: .5px; }
+[data-theme='dark'] .welcome-panel { background: #20392e; }
+[data-theme='dark'] .welcome-landscape { background: linear-gradient(160deg, #20392e, #426472); }
+[data-theme='dark'] .welcome-copy :is(p, h1 em) { color: #bbd9bf; }
+[data-theme='dark'] .button-primary { color: #102d20; }
+[data-theme='dark'] .button-primary:hover { background: #bcddc1; }
 .summary-row { display: grid; grid-template-columns: repeat(3, 1fr); gap: 12px; margin-top: 20px; }
 .summary-card { display: flex; flex-direction: column; gap: 9px; padding: 18px 20px; background: var(--surface); border: 1px solid var(--border); border-radius: 15px; }
 .summary-card span { color: var(--muted); font-size: 12px; }
@@ -224,7 +228,8 @@ a { color: inherit; }
   .welcome-panel { min-height: 350px; }
   .welcome-copy { width: 65%; padding: 32px; }
   .welcome-landscape { left: 58%; }
-  .search-panel { grid-template-columns: repeat(3, 1fr); }
+  .search-panel { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+  .search-panel select { min-width: 0; }
   .search-field { grid-column: 1 / -1; }
   .trail-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   .map-layout { grid-template-columns: 1fr; }
@@ -241,17 +246,14 @@ a { color: inherit; }
   .top-actions { gap: 7px; }
   .icon-button { min-width: 38px; min-height: 38px; }
   .main-content { padding: 18px 14px 34px; }
-  .welcome-panel { min-height: 410px; align-items: start; background: #e7ece2; }
+  .welcome-panel { display: block; }
   .welcome-copy { width: 100%; padding: 29px 23px; }
   .welcome-copy h1 { max-width: 340px; font-size: 37px; }
   .welcome-copy > p:not(.eyebrow) { max-width: 340px; margin: 12px 0 18px; font-size: 13px; }
   .welcome-actions { gap: 8px; }
   .button { min-height: 44px; padding: 0 14px; font-size: 12px; }
-  .welcome-landscape { inset: auto 0 0; height: 140px; }
+  .welcome-landscape { position: relative; inset: auto; height: 226px; }
   .sun { width: 60px; height: 60px; top: 20px; right: 42px; }
-  .hill-back { height: 135px; bottom: -76px; }
-  .hill-front { height: 115px; bottom: -78px; }
-  .landscape-caption { bottom: 13px; right: 16px; font-size: 10px; }
   .summary-row { gap: 7px; margin-top: 13px; }
   .summary-card { gap: 7px; padding: 12px 10px; border-radius: 11px; }
   .summary-card span { font-size: 10px; }
