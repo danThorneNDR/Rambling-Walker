@@ -1,0 +1,243 @@
+/*
+ _____________________________________________________
+ Author: Daniel Thorne
+ Website: http://www.danjohnthorne.com
+
+					DISCLAIMER:
+ All code work in this css document are owned by Dan Thorne.
+ If you wish to use anything from this document please
+ get in contact with the details supplied above.
+ _____________________________________________________
+ */
+
+ /* This style sheet includes styling for mobile devices with
+ screen resolution up too 768px wide.
+ */
+body{
+	max-width: 768px;
+	min-width: 240px;
+	min-height: 480px;
+
+	}
+
+#topnav{
+font-size: 0.6em;
+padding-right: 5px;
+height:23px;
+	}
+
+	#topnav ul, li {
+    display: inline;
+    float: right;
+    list-style: none outside none;
+    margin-top: auto;
+
+
+
+}
+
+#topnav li{
+    border-right:1px lightgrey solid;
+	   border-left:1px lightgrey solid;
+	}
+
+
+#topnav ul li a {
+    display: block;
+    padding-top: 5px;
+    text-align: center;
+    width:50px;
+    height:19px;
+
+		}
+
+header{
+	width:100%;
+	}
+
+#page_container{
+width:98%;
+margin-left: auto;
+margin-right:auto;
+margin-top:5px;
+min-height:500px;
+	}
+
+#banner{
+	height:55px;
+	width:100%;
+	-moz-border-radius: 5px 5px 0px 0px ; /* for firefox */
+	-webkit-border-radius: 5px 5px 0px 0px; /* for safari & chrome */
+	border-radius: 5px 5px 0px 0px; /* for others (opera) */
+	padding: 2px 0 0 0;
+	}
+
+#banner img{
+height:50px;
+width: 80%;
+	}
+
+#menu{
+	width:100%;
+	height: 25px;
+	margin-left:auto;
+	margin-right: auto;
+	}
+
+#menuwrap{
+width: 100%;
+height:100%;
+margin-left: auto;
+margin-right: auto;
+	}
+
+#menu ul, li {
+    display: inline;
+    float: left;
+    list-style: none outside none;
+    margin-top: auto;
+    padding: 0;
+    font-size:0.9em;
+    border-right:1px solid #a6c9a4;
+}
+#menu img{
+width:70px;
+	}
+#menu ul li a {
+    display: block;
+    padding: 0 5px 0;
+    width: 60px;
+		}
+
+#wrap{
+	padding-top:10px;
+
+	}
+
+#onecol, #twocol, #threecol{
+width:97%;
+min-height: 50px;
+padding-left: 2%;
+padding-top:4px;
+padding-bottom:5px;
+margin-left:auto;
+margin-right: auto;
+border-bottom: 1px lightgrey solid;
+font-size: 0.8em;
+	}
+
+h1, h2{
+	font-size: 0.9em;
+	margin: 0 0 0 0;
+	}
+
+footer{
+width:100%;
+height:40px;
+margin-left: auto;
+margin-right:auto;
+font-size: 0.8em;
+	}
+
+#footer_content{
+width:70%;
+padding-top:2px;
+padding-left:2px;
+	}
+/*All styling for web application*/
+
+#nav{
+width:100%;
+height:10%;
+background-image: url("../images/debut_dark.png");
+border-bottom: 2px solid lightgrey;
+	}
+
+#nav ul li a {
+    display: block;
+    text-align: center;
+    border: none;
+    height:100%;
+		}
+
+			#nav ul, li {
+    display: inline;
+    margin-left:auto;
+    list-style: none outside none;
+    margin-top:auto;
+    border: none;
+}
+
+#nav li{
+height:100%;
+	}
+
+#app{
+width:100%;
+height:100%;
+position:relative;
+	}
+#map_canvas{
+height: 80%;
+width: 100%;
+border-bottom:1px thin black;
+}
+
+#ipanel{
+height:10%;
+border-top:1px solid lightgrey;
+	}
+
+#controls{
+	height:20px;
+	width:33%;
+	left: 0;
+ bottom: 0;
+	margin-left:33%;
+	margin-right: 33%;
+	}
+
+.startButton,.pauseButton,.saveButton{
+	width:50px;
+	height:50px;
+	}
+
+#trail_info{
+	background-image: url('../images/creampaper.png');
+	width:100%;
+	margin-left: auto;
+	margin-right: auto;
+
+		}
+
+#trail_info table{
+	font-size: 80%;
+	margin-left: auto;
+	margin-right: auto;
+	border: none;
+	width:100%;
+		}
+
+ #trail_info td, tr,{
+border:none;
+background-color:transparent;
+color:grey;
+text-align: center;
+	}
+/*Table*/
+th{
+padding: 1px;
+
+	}
+
+table{
+width:100%;
+	}
+
+
+/* used for resolution display layer test*/
+#test{
+border: 4px solid;
+width:200px;
+height:200px;
+	}
