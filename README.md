@@ -1,89 +1,26 @@
 # Rambling Walker
 
-Rambling Walker is a modern reimplementation of the 2013 walking application originally created by **Daniel John Thorne**. It keeps the original purpose—finding walks and recording GPS tracks—while rebuilding the experience for modern mobile and desktop browsers.
+[Open Rambling Walker on GitHub Pages](https://danthornendr.github.io/Rambling-Walker/)
 
-## Features
+This mobile walking tracker is a reimplementation of Daniel John Thorne's 2013 application. **GitHub Pages is the only supported public entry point.** The React app runs entirely in the browser. There is no API, login, database, or cloud sync.
 
-- Mobile-first trail discovery with name, area, distance, and difficulty filters.
-- Leaflet maps using OpenStreetMap tiles, current-location controls, verified POI markers, and recorded-track overlays.
-- Consent-based GPS recording with pause, resume, finish, distance, elapsed time, speed, accuracy, and coordinate readouts.
-- Walk history stored on the device; signed-in users can save tracks to PostgreSQL, sync pending walks, delete their own records, and export GPX or GeoJSON.
-- GPX import, browser-installable PWA shell, dark mode, and local recovery of an interrupted recording.
-- Argon2id password hashing, PostgreSQL-backed sessions, private walk endpoints, account profile/password changes, account deletion, trail reviews, and favourites.
-- The example trails (Pen-y-Fan, Constitution Hill, and Ullswater) are listed as **awaiting verified route data**. No route geometry, trailhead coordinates, or POIs are fabricated.
+## Walking with the map
 
-## Technology
+- Choose **Map → My location** for one GPS fix without recording. The 3D hiker's feet mark the last known position.
+- Choose **Track → Start walk** and allow location access. The hiker moves with GPS updates and swings its arms and legs when movement is detected. The device's reduced motion preference disables the animation.
+- Pause to stop recording, resume to continue, or finish and save the walk. Keep the app open: browsers can suspend GPS in the background. An interrupted walk with a saved GPS fix reopens paused.
+- Use **History** to view, delete, share, import GPX, or export GPX or GeoJSON. Export before clearing site data or changing devices.
 
-- **Frontend:** React, TypeScript, Vite, Tailwind CSS, Leaflet / React Leaflet
-- **API:** Node.js, TypeScript, Express
-- **Database:** PostgreSQL, Prisma ORM
-- **Authentication:** Express sessions stored in PostgreSQL; Argon2id password hashes
-- **Tests:** Vitest
+Walks, drafts, favourites, notes and theme are stored in this browser. Anyone using the same browser profile can access them. Other sites on the same GitHub Pages origin share browser storage. Tracks are not uploaded; sharing or exporting can disclose precise locations. OpenStreetMap receives requests for tiles covering the visible area. The app shell can reopen offline after installation, but map tiles require internet access. Follow the [tile usage policy](https://operations.osmfoundation.org/policies/tiles/).
 
-## Requirements
+Pen-y-Fan, Constitution Hill and Ullswater are examples awaiting verified route data. No route geometry, trailheads or POIs are invented. GPS and maps can be inaccurate and are not a substitute for suitable navigation equipment.
 
-- Node.js 24 or another version supported by the installed Vite and Prisma packages.
-- PostgreSQL 14 or newer.
+## Publishing
 
-## Install and configure
+1. In **Settings → Pages → Build and deployment**, set **Source** to **GitHub Actions**. Use the default Pages domain and HTTPS.
+2. Merge to `main` or run **CI** manually on `main`. The workflow builds, tests and audits the app, then publishes only `dist/` to the `github-pages` environment. Pull requests do not deploy.
+3. Open the Pages URL above and grant location access when prompted. Production builds redirect other origins to that URL. This is a navigation guard, not access control over public source files.
 
-```sh
-npm ci
-cp .env.example .env
-```
+## Contributor checks
 
-Edit `.env` and set `DATABASE_URL` to your PostgreSQL connection string and `SESSION_SECRET` to a random value of at least 32 characters. For example, generate a session secret with:
-
-```sh
-openssl rand -base64 48
-```
-
-The database URL in `.env.example` is a local-development example; adjust the host, user, password, and database name to match your PostgreSQL setup. Do not commit `.env`.
-
-Create the database, apply migrations, and seed the example trail records:
-
-```sh
-npm run db:generate
-npm run db:migrate
-npm run db:seed
-```
-
-The seed contains only trail names and areas. Geometry and trailhead details stay empty until verified source data is added.
-
-## Development
-
-Run the API and frontend in separate terminals:
-
-```sh
-npm run dev:api
-npm run dev
-```
-
-Vite serves the frontend at `http://localhost:5173` and proxies `/api` requests to the API at `http://localhost:3000`. GPS access requires a secure context; browsers generally allow `localhost` during development and require HTTPS when deployed.
-
-## Tests and builds
-
-```sh
-npm test
-npm run build
-npm run build:api
-npm audit
-```
-
-`npm run build` type-checks and builds the frontend into `dist/`. `npm run build:api` compiles the API into `dist-server/`. The API build and Prisma client generation do not require a live database connection, but Prisma commands require `DATABASE_URL` to be set.
-
-## Deployment
-
-1. Provision PostgreSQL and configure `DATABASE_URL`, a unique `SESSION_SECRET`, `NODE_ENV=production`, and `PORT`.
-2. Run `npm ci`, `npm run db:generate`, `npm run db:deploy`, `npm run db:seed`, `npm run build`, and `npm run build:api`.
-3. Serve `dist/` from a static host and run the API with `npm start`. Configure the static host to proxy `/api` to the API origin, or serve both from the same origin.
-4. Terminate TLS at the public edge. If the API is behind a trusted TLS-terminating reverse proxy, set `TRUST_PROXY=true` so secure session cookies and origin checks use the public protocol. Do not enable this unless the service is actually behind a trusted proxy.
-5. Configure a real email delivery and token-verification flow before offering password recovery; this repository does not yet send password-reset emails.
-
-The OpenStreetMap standard tile service requires internet access and appropriate attribution. Respect its [tile usage policy](https://operations.osmfoundation.org/policies/tiles/); use a suitable tile provider for production traffic. The PWA caches the application shell and local walk data, not map tiles. Browsers cannot guarantee background GPS tracking after the app is closed, suspended, or loses permission. A recorded track can be interrupted; the app offers a local recovery checkpoint, but users should keep the app open while tracking.
-
-Maps and GPS can be inaccurate and are not a substitute for appropriate navigation equipment, weather preparation, or local safety advice. Location is requested only after the user starts tracking or explicitly asks for a one-time map location fix. Active walk checkpoints and anonymous saved walks are stored in that browser's local storage; signed-in walk records are stored in PostgreSQL and are accessible only to their owner.
-
-## GitHub Actions
-
-The CI workflow installs the lockfile dependencies and runs Prisma client generation, frontend and API builds, tests, and an npm security audit on pushes and pull requests.
+Use Node.js 24 and run `npm ci`, `npm test`, `npm run build` and `npm audit`. `npm run dev` is for local development only. Vite uses the `/Rambling-Walker/` project path in development and production. If the repository is renamed, update the base in `vite.config.ts`, the Pages URL in `src/client/main.tsx` and this README together.

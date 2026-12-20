@@ -1,0 +1,68 @@
+.walker-pin::before {
+  content: "";
+  position: absolute;
+  inset: 53px 9px -3px;
+  border: 2px solid white;
+  border-radius: 50%;
+  background: #1672c9;
+  box-shadow: 0 2px 5px #102c4166;
+}
+
+.hiker, .hiker div { position: absolute; transform-style: preserve-3d; }
+.hiker {
+  left: 25px;
+  top: 60px;
+  transform: perspective(220px) rotateX(-15deg) rotateY(35deg);
+}
+
+/* Each block is centred on its local x/z axes, with its top at the joint. */
+.block-3d { width: var(--w); height: var(--h); left: calc(var(--w) / -2); }
+.block-3d i {
+  position: absolute;
+  inset: 0;
+  background: currentColor;
+  backface-visibility: hidden;
+  transform: translateZ(calc(var(--d) / 2));
+}
+.block-3d i:nth-child(2) { transform: rotateY(180deg) translateZ(calc(var(--d) / 2)); }
+.block-3d i:nth-child(3), .block-3d i:nth-child(4) {
+  width: var(--d);
+  left: calc((var(--w) - var(--d)) / 2);
+  transform: rotateY(90deg) translateZ(calc(var(--w) / 2));
+  filter: brightness(.72);
+}
+.block-3d i:nth-child(4) { transform: rotateY(-90deg) translateZ(calc(var(--w) / 2)); }
+.block-3d i:nth-child(5), .block-3d i:nth-child(6) {
+  height: var(--d);
+  top: calc((var(--h) - var(--d)) / 2);
+  transform: rotateX(90deg) translateZ(calc(var(--h) / 2));
+  filter: brightness(1.2);
+}
+.block-3d i:nth-child(6) { transform: rotateX(-90deg) translateZ(calc(var(--h) / 2)); }
+.hiker .head { --w: 16px; --h: 14px; --d: 14px; top: -51px; color: #e6a16d; }
+.head i:first-child::before {
+  content: "";
+  position: absolute;
+  inset: 6px 4px 5px;
+  border-inline: 2px solid #292524;
+}
+.hiker .hat { --w: 19px; --h: 6px; --d: 19px; top: -55px; color: #147469; transform: translateZ(1px); }
+.hiker .jacket { --w: 15px; --h: 19px; --d: 10px; top: -37px; color: #ff751e; }
+.hiker .pack { --w: 14px; --h: 17px; --d: 8px; top: -37px; color: #276759; transform: translateZ(-9px); }
+.hiker .arm { top: -36px; left: -11px; }
+.hiker .arm.right { left: 11px; }
+.hiker .sleeve { --w: 6px; --h: 14px; --d: 8px; color: #ff922d; }
+.hiker .hand { --w: 5px; --h: 4px; --d: 6px; top: 14px; color: #e6a16d; }
+.hiker .leg { top: -19px; left: -4px; }
+.hiker .leg.right { left: 4px; }
+.hiker .trousers { --w: 7px; --h: 15px; --d: 8px; color: #324765; }
+.hiker .boot { --w: 7px; --h: 5px; --d: 12px; top: 14px; color: #412e24; transform: translateZ(2px); }
+
+@media (prefers-reduced-motion: no-preference) {
+  .walking .limb { animation: stride .48s ease-in-out infinite alternate; }
+  .walking .arm.left, .walking .leg.right { animation-direction: alternate-reverse; }
+  @keyframes stride {
+    from { transform: rotateX(-32deg); }
+    to { transform: rotateX(32deg); }
+  }
+}
