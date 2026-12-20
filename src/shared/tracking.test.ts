@@ -1,5 +1,11 @@
 import { describe, expect, it } from 'vitest';
-import { calculateDistanceMeters, formatDistance, formatDuration } from './tracking.js';
+import {
+  calculateDistanceMeters,
+  elapsedSecondsAt,
+  formatDistance,
+  formatDuration,
+} from './tracking.js';
+import { filterTrails } from './trails.js';
 
 describe('walking statistics', () => {
   it('calculates distance from consecutive GPS points', () => {
@@ -21,5 +27,26 @@ describe('walking statistics', () => {
     expect(formatDistance(420)).toBe('420 m');
     expect(formatDistance(1250)).toBe('1.25 km');
     expect(formatDuration(3661)).toBe('01:01:01');
+  });
+
+  it('keeps elapsed time stable while paused and continues from its base after resume', () => {
+    const elapsedWhenPaused = elapsedSecondsAt(45, 10_000, 70_000);
+    expect(elapsedWhenPaused).toBe(105);
+    expect(elapsedSecondsAt(elapsedWhenPaused, 200_000, 230_000)).toBe(135);
+  });
+});
+
+describe('trail search', () => {
+  const trails = [
+    { name: 'Ridge walk', nationalPark: 'North Park', difficulty: 'MODERATE', distanceMeters: 8000, verifiedGeometryAt: '2025-01-01' },
+    { name: 'Woodland loop', nationalPark: 'North Park', difficulty: 'EASY', distanceMeters: 4000, verifiedGeometryAt: '2025-01-01' },
+    { name: 'Lakeside path', nationalPark: 'Lake Park', difficulty: null, distanceMeters: null, verifiedGeometryAt: null },
+    { name: 'Unverified shortcut', nationalPark: 'Lake Park', difficulty: 'EASY', distanceMeters: 3000, verifiedGeometryAt: null },
+  ];
+
+  it('searches names and parks and applies selected filters', () => {
+    expect(filterTrails(trails, { search: 'lake' })).toEqual([trails[2], trails[3]]);
+    expect(filterTrails(trails, { nationalPark: 'North Park', difficulty: 'EASY' })).toEqual([trails[1]]);
+    expect(filterTrails(trails, { maximumDistanceKm: 5 })).toEqual([trails[1]]);
   });
 });

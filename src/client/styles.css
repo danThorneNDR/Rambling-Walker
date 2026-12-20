@@ -77,6 +77,12 @@ a { color: inherit; }
 .summary-card span { color: var(--muted); font-size: 12px; }
 .summary-card strong { font-family: ui-sans-serif, system-ui, sans-serif; font-size: 22px; }
 .section-block { margin-top: 52px; }
+.recent-walks { margin-top: 24px; padding: 18px; border: 1px solid var(--border); border-radius: 15px; background: var(--surface); }
+.recent-walks .section-heading { margin-bottom: 10px; }
+.recent-walks .section-heading h2 { font-size: 21px; }
+.recent-walk-list { display: flex; flex-direction: column; }
+.recent-walk { display: flex; justify-content: space-between; gap: 12px; padding: 12px 0; border: 0; border-top: 1px solid var(--border); background: transparent; color: var(--ink); text-align: left; cursor: pointer; font-size: 12px; }
+.recent-walk strong { color: var(--forest-bright); }
 .section-heading { display: flex; align-items: end; justify-content: space-between; gap: 16px; margin-bottom: 20px; }
 .section-heading h2 { font-size: 30px; letter-spacing: -1px; }
 .section-heading h1 { font-size: 36px; letter-spacing: -1px; }
@@ -120,11 +126,25 @@ a { color: inherit; }
 .live-dot { width: 8px; height: 8px; border-radius: 50%; background: #a9ada9; }
 .live-dot.live { background: #358454; box-shadow: 0 0 0 4px rgba(53,132,84,.14); }
 .follow-toggle { position: absolute; z-index: 500; right: 14px; bottom: 14px; min-height: 42px; padding: 0 13px; border: 0; border-radius: 10px; background: var(--surface); box-shadow: var(--shadow); color: var(--ink); font-size: 11px; font-weight: 700; cursor: pointer; }
+.reset-map { position: absolute; z-index: 500; bottom: 14px; left: 14px; min-height: 42px; padding: 0 13px; border: 0; border-radius: 10px; background: var(--surface); box-shadow: var(--shadow); color: var(--ink); font-size: 11px; font-weight: 700; cursor: pointer; }
 .map-sidebar { padding: 24px; align-self: stretch; border: 1px solid var(--border); border-radius: 16px; background: var(--surface); }
 .map-sidebar h2 { margin: 5px 0 4px; font-family: ui-sans-serif, system-ui, sans-serif; font-size: 23px; }
 .map-sidebar > p:not(.eyebrow) { color: var(--muted); font-size: 13px; line-height: 1.6; }
 .notice-box { display: flex; flex-direction: column; gap: 6px; margin: 20px 0; padding: 13px; border-radius: 10px; background: #f5f0e5; color: #725d38; font-size: 11px; line-height: 1.5; }
 .notice-box strong { font-size: 12px; }
+.poi-list, .review-section { margin: 20px 0; padding-top: 16px; border-top: 1px solid var(--border); }
+.poi-list > div { display: flex; justify-content: space-between; gap: 12px; padding: 8px 0; font-size: 11px; }
+.poi-list > div span { color: var(--muted); text-transform: capitalize; }
+.review-item { padding: 10px 0; border-top: 1px solid var(--border); }
+.review-item > strong { color: #b27b32; font-size: 12px; }
+.review-item > strong span { color: var(--muted); font-weight: 500; }
+.review-item p { margin: 5px 0 0; color: var(--muted); font-size: 12px; line-height: 1.5; }
+.review-form, .account-form { display: flex; flex-direction: column; gap: 10px; margin-top: 15px; }
+.review-form label, .account-form label { display: flex; flex-direction: column; gap: 6px; color: var(--muted); font-size: 11px; font-weight: 600; }
+.review-form select, .review-form textarea, .account-form input { width: 100%; padding: 10px; border: 1px solid var(--border); border-radius: 8px; background: var(--paper); color: var(--ink); }
+.review-form textarea { min-height: 76px; resize: vertical; }
+.account-form { margin-top: 23px; padding-top: 18px; border-top: 1px solid var(--border); }
+.favourite-list { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 14px; padding: 13px 0; border-top: 1px solid var(--border); }
 .full-button { width: 100%; margin-top: 9px; }
 .map-disclaimer { margin-top: 26px !important; padding-top: 17px; border-top: 1px solid var(--border); font-size: 11px !important; }
 .tracker-page .section-heading { margin-bottom: 18px; }
@@ -231,6 +251,8 @@ a { color: inherit; }
   .summary-card span { font-size: 10px; }
   .summary-card strong { font-size: 16px; }
   .section-block { margin-top: 34px; }
+  .recent-walks { margin-top: 13px; padding: 13px; }
+  .recent-walks .section-heading h2 { font-size: 18px; }
   .section-heading { align-items: end; margin-bottom: 14px; }
   .section-heading h2 { font-size: 25px; }
   .section-heading h1 { font-size: 29px; }
