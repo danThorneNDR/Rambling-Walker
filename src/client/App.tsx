@@ -10,7 +10,6 @@ import {
   TileLayer,
   useMap,
 } from 'react-leaflet';
-import type { GeoJsonObject } from 'geojson';
 import {
   calculateDistanceMeters,
   elapsedSecondsAt,
@@ -19,34 +18,11 @@ import {
   isWalking,
   type TrackPoint,
 } from '../shared/tracking';
-import { filterTrails } from '../shared/trails';
+import { filterTrails, trailDistance, trails, type Trail } from '../shared/trails';
 import { mergeVisibleWalks, visibleWalksForOwner } from '../shared/walks';
 
 type Screen = 'discover' | 'map' | 'track' | 'history';
 type TrackingPhase = 'idle' | 'tracking' | 'paused' | 'finished';
-type Trail = {
-  id: string;
-  name: string;
-  nationalPark: string;
-  description: string;
-  startLatitude: number | null;
-  startLongitude: number | null;
-  routeGeometry: GeoJsonObject | null;
-  distanceMeters: number | null;
-  estimatedMinutes: number | null;
-  difficulty: 'EASY' | 'MODERATE' | 'HARD' | null;
-  verifiedGeometryAt: string | null;
-  pointsOfInterest?: Array<{
-    id: string;
-    name: string;
-    description: string;
-    category: string;
-    latitude: number | null;
-    longitude: number | null;
-    websiteUrl: string | null;
-    verifiedAt: string | null;
-  }>;
-};
 type SavedWalk = {
   id: string;
   name: string;
@@ -60,47 +36,13 @@ type SavedWalk = {
   ownerId?: string;
 };
 
-const trails: Trail[] = [
-  {
-    id: 'pen-y-fan',
-    name: 'Pen-y-Fan',
-    nationalPark: 'Bannau Brycheiniog (Brecon Beacons)',
-    description: 'Route geometry and trailhead details are awaiting verified data.',
-    startLatitude: null,
-    startLongitude: null,
-    routeGeometry: null,
-    distanceMeters: null,
-    estimatedMinutes: null,
-    difficulty: null,
-    verifiedGeometryAt: null,
-  },
-  {
-    id: 'constitution-hill',
-    name: 'Constitution Hill',
-    nationalPark: 'Ceredigion',
-    description: 'Route geometry and trailhead details are awaiting verified data.',
-    startLatitude: null,
-    startLongitude: null,
-    routeGeometry: null,
-    distanceMeters: null,
-    estimatedMinutes: null,
-    difficulty: null,
-    verifiedGeometryAt: null,
-  },
-  {
-    id: 'ullswater',
-    name: 'Ullswater',
-    nationalPark: 'Lake District',
-    description: 'Route geometry and trailhead details are awaiting verified data.',
-    startLatitude: null,
-    startLongitude: null,
-    routeGeometry: null,
-    distanceMeters: null,
-    estimatedMinutes: null,
-    difficulty: null,
-    verifiedGeometryAt: null,
-  },
-];
+function trailSummary(trail: Trail) {
+  const distance = trailDistance(trail);
+  if (distance === null) return 'Details pending';
+  const grade = trail.difficulty;
+  return [formatDistance(distance), grade && grade[0] + grade.slice(1).toLowerCase(), trail.guide?.duration]
+    .filter(Boolean).join(' · ');
+}
 
 const historyKey = 'rambling-walker.walks.v1';
 const draftKey = 'rambling-walker.active-walk.v1.guest';
@@ -194,35 +136,19 @@ function Recenter({ position, follow, preview }: {
   return null;
 }
 
-function TrailCenter({
-  trail,
-  currentPosition,
-}: {
-  trail: Trail | null;
-  currentPosition: [number, number] | null;
-}) {
-  const map = useMap();
-  useEffect(() => {
-    if (
-      !currentPosition &&
-      trail?.verifiedGeometryAt &&
-      trail.startLatitude !== null &&
-      trail.startLongitude !== null
-    ) {
-      map.setView([trail.startLatitude, trail.startLongitude], 13, { animate: true });
-    }
-  }, [currentPosition, map, trail?.id, trail?.verifiedGeometryAt, trail?.startLatitude, trail?.startLongitude]);
-  return null;
+function trailView(trail: Trail | null): { center: [number, number]; zoom: number } {
+  if (trail?.verifiedGeometryAt && trail.startLatitude != null && trail.startLongitude != null) {
+    return { center: [trail.startLatitude, trail.startLongitude], zoom: 13 };
+  }
+  if (trail?.guide) return { center: trail.guide.areaCenter, zoom: 12 };
+  return { center: [52.3, -3.7], zoom: 7 };
 }
 
 function ResetMap({ trail }: { trail: Trail | null }) {
   const map = useMap();
   const reset = () => {
-    if (trail?.verifiedGeometryAt && trail.startLatitude !== null && trail.startLongitude !== null) {
-      map.setView([trail.startLatitude, trail.startLongitude], 13, { animate: true });
-    } else {
-      map.setView([52.3, -3.7], 7, { animate: true });
-    }
+    const { center, zoom } = trailView(trail);
+    map.setView(center, zoom, { animate: true });
   };
   return <button className="reset-map" onClick={reset}>Reset map</button>;
 }
@@ -242,13 +168,8 @@ function RouteMap({
   walking: boolean;
   preview?: SavedWalk | null;
 }) {
-  const center: [number, number] =
-    trail?.verifiedGeometryAt && trail.startLatitude !== null && trail.startLongitude !== null
-      ? [trail.startLatitude, trail.startLongitude]
-      : [52.3, -3.7];
-
   return (
-    <MapContainer center={center} zoom={trail?.verifiedGeometryAt ? 13 : 7} scrollWheelZoom className="map-canvas">
+    <MapContainer key={trail?.id} {...trailView(trail)} scrollWheelZoom className="map-canvas">
       <TileLayer
         attribution='&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors'
         url="https://tile.openstreetmap.org/{z}/{x}/{y}.png"
@@ -282,7 +203,6 @@ function RouteMap({
         <WalkerMarker position={currentPosition} walking={walking} />
       )}
       <Recenter position={preview ? null : currentPosition} follow={follow} preview={preview} />
-      <TrailCenter trail={trail} currentPosition={currentPosition} />
       <ResetMap trail={trail} />
     </MapContainer>
   );
@@ -443,6 +363,7 @@ function App() {
       return;
     }
     if (phase === 'idle') {
+      setFollowUser(true);
       pointsRef.current = [];
       setPoints([]);
       setCurrentPosition(null);
@@ -644,6 +565,7 @@ function App() {
 
   const selectTrail = (trail: Trail) => {
     setSelectedTrail(trail);
+    setFollowUser(false);
     setReviewComment('');
     setReviewRating(5);
     setScreen('map');
@@ -766,15 +688,15 @@ function App() {
 
             <section className="section-block">
               <div className="section-heading">
-                <div><p className="eyebrow">Made for wandering</p><h2>Find a trail</h2></div>
-                <span className="muted">{filteredTrails.length} routes</span>
+                <div><p className="eyebrow">Walking in Wales</p><h2>Find a trail</h2></div>
+                <span className="muted">{filteredTrails.length} {filteredTrails.length === 1 ? 'route' : 'routes'}</span>
               </div>
               <div className="search-panel">
                 <label className="search-field">
                   <span aria-hidden="true">⌕</span>
                   <input id="trail-search" value={search} onChange={(event) => setSearch(event.target.value)} placeholder="Search trails or places" />
                 </label>
-                <select aria-label="Filter by national park" value={parkFilter} onChange={(event) => setParkFilter(event.target.value)}>
+                <select aria-label="Filter by area" value={parkFilter} onChange={(event) => setParkFilter(event.target.value)}>
                   <option value="">All areas</option>
                   {parkOptions.map((park) => <option key={park} value={park}>{park}</option>)}
                 </select>
@@ -797,15 +719,14 @@ function App() {
                     <article className="trail-card" key={trail.id}>
                       <div className={`trail-art trail-art-${index % 3}`} aria-hidden="true">
                         <span className="trail-art-label">
-                          {trail.verifiedGeometryAt && trail.distanceMeters
-                            ? formatDistance(trail.distanceMeters)
-                            : 'DETAILS PENDING'}
+                          {trail.guide ? 'WALES' : 'DETAILS PENDING'}
                         </span>
                         <span className="trail-art-symbol">{['⌁', '⌖', '⌂'][index % 3]}</span>
                       </div>
                       <div className="trail-card-content">
                         <span className="trail-region">{trail.nationalPark}</span>
                         <h3>{trail.name}</h3>
+                        {trail.guide && <strong className="trail-region">{trailSummary(trail)}</strong>}
                         <p>{trail.description}</p>
                         <div className="trail-card-footer">
                           <span className="pending-tag">Awaiting verified route data</span>
@@ -816,7 +737,7 @@ function App() {
                           >
                             {favourites.includes(trail.id) ? '♥ Saved' : '♡ Save'}
                           </button>
-                          <button className="text-button" onClick={() => selectTrail(trail)}>View map <span aria-hidden="true">→</span></button>
+                          <button className="text-button" onClick={() => selectTrail(trail)}>View details <span aria-hidden="true">→</span></button>
                         </div>
                       </div>
                     </article>
@@ -850,7 +771,18 @@ function App() {
                     <h2>{selectedTrail.name}</h2>
                     <p className="muted">{selectedTrail.nationalPark}</p>
                     <p>{selectedTrail.description}</p>
-                    <div className="notice-box"><strong>Route details being verified</strong><span>We won’t draw or describe a route until its geometry and trailhead have been checked.</span></div>
+                    {selectedTrail.guide ? (
+                      <div className="notice-box">
+                        <strong>{trailSummary(selectedTrail)}</strong>
+                        <span>Start: {selectedTrail.guide.start}</span>
+                        <span>The map shows the area, not the route. Check directions and current conditions before setting out.</span>
+                        <a className="text-button" href={selectedTrail.guide.url} target="_blank" rel="noopener noreferrer">
+                          Open official walk guide{selectedTrail.guide.url.endsWith('.pdf') ? ' (PDF)' : ''} ↗
+                        </a>
+                      </div>
+                    ) : (
+                      <div className="notice-box"><strong>Route details being verified</strong><span>We won’t draw or describe a route until its geometry and trailhead have been checked.</span></div>
+                    )}
                     {selectedTrail.pointsOfInterest?.length ? (
                       <div className="poi-list">
                         <p className="eyebrow">Verified nearby places</p>
