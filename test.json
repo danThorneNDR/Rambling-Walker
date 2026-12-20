@@ -1,0 +1,41 @@
+{"line": [
+        {
+            "point":new GLatLng(52.422251,-4.084098), 
+        }
+        {
+            "point":new GLatLng(52.422251,-4.084098), 
+        }
+        {
+            "point":new GLatLng(52.422459,-4.084345), 
+        }
+        {
+            "point":new GLatLng(52.422489,-4.084347), 
+        }
+        {
+            "point":new GLatLng(52.422502,-4.084323), 
+        }
+        {
+            "point":new GLatLng(52.422502,-4.084251), 
+        }
+        {
+            "point":new GLatLng(52.422503,-4.084159), 
+        }
+{
+            "point":new GLatLng(52.422523,-4.084125), 
+        }
+        {
+            "point":new GLatLng(52.422556,-4.08413), 
+        }
+{
+            "point":new GLatLng(52.42261,-4.084245), 
+        }
+{
+            "point":new GLatLng(52.422637,-4.084267), 
+        }            
+] }
+
+{"markers":[
+			{
+            "marker":new GLatLng(52.422251,-4.084098), 
+        }
+]}

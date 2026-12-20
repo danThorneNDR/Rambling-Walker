@@ -1,0 +1,142 @@
+<?php include("header.php"); ?>
+<?php
+/*If user is logged in then show latest stats
+otherwise don't show the stats
+
+Search option also changes column size depending on if the user is logged in or not*/
+  if (isset($_SESSION ['user'])){
+	
+	echo "<div id='onecol'>
+
+<p>Welcome to the Rambling Walker ". $_SESSION['user'] .".<p>
+<p>This website and application have been created for a final year project</p>
+<p><b>While you are here please feel free too:</b>	
+	<br />o Make an account
+	<br />o Search through the list of trails
+	<br />o View our map web application
+
+
+</div>
+
+
+<div id='twocol'>
+
+<p>To view the map please select a trail and press go.</p>";
+  	
+  	}
+  	else {
+  		
+	echo "<div id='onecol'>
+	<p><b>Welcome</b> to the Rambling Walker.<p>
+<p>
+<p>This website and application have been created for a final year project, and aim to offers support to walkers or hikers by serving up a web application <br/>filled with walking trails and an interactive map.</p>
+<p>Both website and application are better viewed on mobile devices.</p>
+<p><b>While you are here please feel free too:</b>	
+	<br />o Make an account
+	<br />o Search through the list of trails
+	<br />o View our map web application";
+  		
+  	}
+?>
+<?php
+if (isset($_SESSION ['user'])){
+echo  "<div id='threecol'>";
+}
+else {
+	echo  "<div id='onecol'>";
+}
+?>
+<h2>Trails</h2>
+<p>Select a trail to view it on a map or click the map button above to define your search.
+<form name="trail" action="walker.php" method="post">
+<?php
+/*gives the variable $dropdown the value from the chosen drop down above
+$dropdown = mysql_escape_string($_GET['dropdown']);
+
+//*querys the database to chose national parks with the chosen drop down option
+$res = mysql_query("SELECT * FROM trail WHERE park = $dropdown"or die (mysql_error()));
+
+*/
+
+if(isset ($_POST['dropdown'])){
+$drop = $_POST['dropdown'];
+echo "<table>";
+ 	echo "<tr>";
+ 	echo "<th></th>";
+	echo "<th>Name</th>";
+	echo "<th>Park</th>";
+	echo "<th>Dist(ml)</th>";
+	echo "<th>Time*</th>";
+			
+    echo "</tr>";
+ 
+$res = mysql_query("select * from trail where park = '$drop'");
+while ($row = mysql_fetch_array ($res)){  
+	echo "<tr>";
+   echo "<td><input type='radio' name ='check[]' value=".$row['id']." /></td>";
+   echo "<td>" . $row["name"] . "</td>";
+	echo "<td>" . $row["park"] . "</td>";
+	echo "<td>" . $row["dist"] . "</td>";
+	echo "<td>" . $row["time"] . "</td>";
+    }
+ }
+
+elseif(isset ($_POST['search'])) {
+	$search = $_POST['search'];
+
+ echo "<table>";
+ 	echo "<tr>";
+ 	echo "<th></th>";
+	echo "<th>Name</th>";
+	echo "<th>Park</th>";
+	echo "<th>Dist(ml)</th>";
+	echo "<th>Time*</th>";	
+   echo "</tr>";
+$res = mysql_query("SELECT * FROM trail WHERE name like '%$search%' OR park like '%$search%' OR time like '%$search%'");
+
+
+while ($row = mysql_fetch_array ($res)){  
+	echo "<tr>";
+   echo "<td><input type='radio' name ='check[]' value=".$row['id']." /></td>";
+   echo "<td>" . $row["name"] . "</td>";
+	echo "<td>" . $row["park"] . "</td>";
+	echo "<td>" . $row["dist"] . "</td>";
+	echo "<td>" . $row["time"] . "</td>";
+	echo "</tr>";
+    }
+}
+
+else {
+	
+	$res = mysql_query("SELECT * FROM trail");
+
+	echo "<table>";
+ 	echo "<tr>";
+ 	echo "<th></th>";
+	echo "<th>Name</th>";
+	echo "<th>Park</th>";
+	echo "<th>Dist(ml)</th>";
+	echo "<th>Time*</th>";
+	echo "</tr>";
+
+    while ($row = mysql_fetch_array ($res))
+
+    { 
+    echo "<tr>";
+    echo "<td><input type='radio' name ='check[]' value=".$row['id']." /></td>";
+    echo "<td>" . $row["name"] . "</td>";
+	 echo "<td>" . $row["park"] . "</td>";
+	 echo "<td>" . $row["dist"] . "</td>";
+	 echo "<td>" . $row["time"] . "</td>";
+    echo "</tr>";
+    }
+ }
+
+    echo "</table>";
+
+    ?>
+    <input type="submit" value="Go" name="Submit">
+	 </form>
+<p class="disclaimer">*Average time to complete trail</p>
+</div>
+<?php include 'footer.php'; ?>
