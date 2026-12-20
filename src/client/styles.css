@@ -43,9 +43,7 @@ button:focus-visible, input:focus-visible, select:focus-visible { outline: 3px s
 a { color: inherit; }
 .app-shell { min-height: 100vh; padding-bottom: 82px; }
 .topbar { height: 72px; padding: 0 max(24px, calc((100vw - 1200px) / 2)); display: flex; align-items: center; justify-content: space-between; background: var(--surface); border-bottom: 1px solid var(--border); }
-.brand { display: inline-flex; align-items: center; gap: 11px; border: 0; background: none; padding: 0; cursor: pointer; color: var(--ink); font-family: Manrope, sans-serif; font-size: 17px; letter-spacing: -.5px; }
-.brand strong { color: var(--forest-bright); font-weight: 800; }
-.brand-mark { width: 35px; height: 35px; display: grid; place-items: center; border-radius: 12px; color: #f5f4ef; background: #173b2c; font-weight: 800; font-size: 15px; letter-spacing: -1px; }
+.brand { display: inline-flex; border: 0; border-radius: 12px; background: #173b2c; padding: 4px 12px; cursor: pointer; }
 .top-actions { display: flex; align-items: center; gap: 10px; }
 .icon-button { min-width: 42px; min-height: 42px; display: inline-flex; justify-content: center; align-items: center; border-radius: 999px; cursor: pointer; border: 1px solid var(--border); background: var(--surface); color: var(--ink); }
 .icon-button { font-size: 22px; }
@@ -68,7 +66,7 @@ a { color: inherit; }
 .welcome-landscape { position: absolute; inset: 0 0 0 49%; overflow: hidden; background: linear-gradient(160deg, #dce8dd 0%, #b7cfc0 62%, #9ab8a0 100%); }
 .sun { position: absolute; width: 105px; height: 105px; border-radius: 100%; top: 42px; right: 86px; background: #f1d8ae; opacity: .84; }
 .hill { position: absolute; left: -12%; width: 125%; border-radius: 50% 50% 0 0; }
-.hill-back { height: 260px; bottom: -132px; transform: rotate(-12deg); background: #6f9a78; }
+.hill-back { height: 260px; bottom: -132px; transform: rotate(-12deg); background: #78a760 url('../../archive/2013/background_banner.png') center top / 100% auto no-repeat; }
 .hill-front { height: 210px; bottom: -137px; left: 3%; transform: rotate(12deg); background: #3c7255; }
 .landscape-caption { position: absolute; bottom: 26px; right: 28px; color: #f4f6ed; font-size: 12px; letter-spacing: .5px; }
 .summary-row { display: grid; grid-template-columns: repeat(3, 1fr); gap: 12px; margin-top: 20px; }
@@ -215,8 +213,7 @@ a { color: inherit; }
 
 @media (max-width: 560px) {
   .topbar { height: 62px; padding: 0 15px; }
-  .brand { gap: 8px; font-size: 14px; }
-  .brand-mark { width: 32px; height: 32px; border-radius: 10px; }
+  .brand img { width: 80px; height: auto; }
   .top-actions { gap: 7px; }
   .icon-button { min-width: 38px; min-height: 38px; }
   .main-content { padding: 18px 14px 34px; }

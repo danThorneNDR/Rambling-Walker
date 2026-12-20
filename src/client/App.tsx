@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
+import appLogo from '../../archive/2013/applogo.png';
 import WalkerMarker from './WalkerMarker';
 import {
   CircleMarker,
@@ -707,8 +708,7 @@ function App() {
     <div className="app-shell">
       <header className="topbar">
         <button className="brand" onClick={() => setScreen('discover')} aria-label="Rambling Walker home">
-          <span className="brand-mark" aria-hidden="true">rw</span>
-          <span>Rambling <strong>Walker</strong></span>
+          <img src={appLogo} width="100" height="50" alt="" />
         </button>
         <div className="top-actions">
           <button className="icon-button" onClick={() => setDarkMode(!darkMode)} aria-label={darkMode ? 'Switch to light mode' : 'Switch to dark mode'}>
