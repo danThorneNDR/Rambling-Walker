@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import appLogo from '../../archive/2013/applogo.png';
-import WalkerMarker from './WalkerMarker';
+import WalkerMarker, { HikerPreview } from './WalkerMarker';
 import {
   CircleMarker,
   GeoJSON,
@@ -15,7 +15,7 @@ import {
   elapsedSecondsAt,
   formatDistance,
   formatDuration,
-  isWalking,
+  hikerMotion,
   type TrackPoint,
 } from '../shared/tracking';
 import { filterTrails, trailDistance, trails, type Trail } from '../shared/trails';
@@ -24,6 +24,7 @@ import { mergeVisibleWalks, visibleWalksForOwner } from '../shared/walks';
 
 type Screen = 'discover' | 'map' | 'track' | 'history';
 type TrackingPhase = 'idle' | 'tracking' | 'paused' | 'finished';
+const stationary = { walking: false, heading: null };
 type SavedWalk = {
   id: string;
   name: string;
@@ -160,6 +161,7 @@ function RouteMap({
   track,
   follow,
   walking,
+  heading,
   preview,
 }: {
   trail: Trail | null;
@@ -167,6 +169,7 @@ function RouteMap({
   track: TrackPoint[];
   follow: boolean;
   walking: boolean;
+  heading: number | null;
   preview?: SavedWalk | null;
 }) {
   return (
@@ -201,7 +204,7 @@ function RouteMap({
         />
       )}
       {currentPosition && (
-        <WalkerMarker position={currentPosition} walking={walking} />
+        <WalkerMarker position={currentPosition} walking={walking} heading={heading} />
       )}
       <Recenter position={preview ? null : currentPosition} follow={follow} preview={preview} />
       <ResetMap trail={trail} />
@@ -254,8 +257,9 @@ function App() {
   const [reviewComment, setReviewComment] = useState('');
   const [reviewRating, setReviewRating] = useState(5);
   const [storageError, setStorageError] = useState('');
-  const [moving, setMoving] = useState(false);
+  const [motion, setMotion] = useState<ReturnType<typeof hikerMotion>>(stationary);
   const [phase, setPhase] = useState<TrackingPhase>('idle');
+  const { walking, heading } = phase === 'tracking' ? motion : stationary;
   const [points, setPoints] = useState<TrackPoint[]>([]);
   const [elapsedSeconds, setElapsedSeconds] = useState(0);
   const [currentPosition, setCurrentPosition] = useState<[number, number] | null>(null);
@@ -316,8 +320,8 @@ function App() {
           pointsRef.current = updated;
           setPoints(updated);
           window.clearTimeout(stopMoving);
-          setMoving(isWalking(previousPoint, point, position.coords.speed));
-          stopMoving = window.setTimeout(() => setMoving(false), 5000);
+          setMotion(hikerMotion(previousPoint, point, position.coords));
+          stopMoving = window.setTimeout(() => setMotion(stationary), 5000);
           const stored = storeWalkDraft(
             updated,
             elapsedSecondsAt(elapsedBaseRef.current, startedAtRef.current, Date.now()),
@@ -332,6 +336,7 @@ function App() {
         );
       },
       (error) => {
+        setMotion(stationary);
         if (error.code === error.PERMISSION_DENIED) {
           setStatusMessage('Location permission was denied. Allow location access in your browser settings to track a walk.');
           setPhase('paused');
@@ -347,7 +352,7 @@ function App() {
     );
     return () => {
       window.clearTimeout(stopMoving);
-      setMoving(false);
+      setMotion(stationary);
       if (watchIdRef.current !== null) navigator.geolocation.clearWatch(watchIdRef.current);
       watchIdRef.current = null;
     };
@@ -676,17 +681,17 @@ function App() {
               <div className="welcome-copy">
                 <p className="eyebrow">A little further, at your own pace</p>
                 <h1>Find your next <em>good walk.</em></h1>
-                <p>Explore local trails or head out your own way. Choose My location to see your hiker, or start a walk to record your route.</p>
+                <p>Explore local trails or head out your own way. Choose My location on the map to place your hiker, or start a walk to record your route.</p>
                 <div className="welcome-actions">
                   <button className="button button-primary" onClick={() => document.getElementById('trail-search')?.focus()}>Find a walk <span aria-hidden="true">→</span></button>
                   <button className="button button-outline" onClick={() => setScreen('map')}>Explore map</button>
                 </div>
               </div>
-              <div className="welcome-landscape" aria-hidden="true">
+              <div className="welcome-landscape">
                 <div className="sun" />
                 <div className="hill hill-back" />
                 <div className="hill hill-front" />
-                <div className="landscape-caption">Take the scenic route.</div>
+                <HikerPreview walking={walking} />
               </div>
             </section>
 
@@ -804,7 +809,7 @@ function App() {
             {statusMessage && <p className="status-message" role="status">{statusMessage}</p>}
             <div className="map-layout">
               <div className="map-frame">
-                <RouteMap trail={preview ? null : selectedTrail} currentPosition={currentPosition} track={preview?.points ?? points} follow={followUser} walking={phase === 'tracking' && moving} preview={preview} />
+                <RouteMap trail={preview ? null : selectedTrail} currentPosition={currentPosition} track={preview?.points ?? points} follow={followUser} walking={walking} heading={heading} preview={preview} />
                 <div className="map-hud">
                   <span className={`live-dot ${phase === 'tracking' ? 'live' : ''}`} />
                   {preview ? 'Saved route' : phase === 'tracking' ? 'GPS tracking active' : currentPosition ? 'Last known location' : 'Location is off'}
@@ -881,7 +886,7 @@ function App() {
             </div>
             <div className="tracker-layout">
               <div className="tracker-map map-frame">
-                <RouteMap trail={selectedTrail} currentPosition={currentPosition} track={points} follow={followUser} walking={phase === 'tracking' && moving} />
+                <RouteMap trail={selectedTrail} currentPosition={currentPosition} track={points} follow={followUser} walking={walking} heading={heading} />
                 <button className="follow-toggle" onClick={locateUser}>⌖ &nbsp;My location</button>
               </div>
               <div className="tracker-panel">

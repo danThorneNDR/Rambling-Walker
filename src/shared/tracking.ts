@@ -31,6 +31,15 @@ export function isWalking(previous: TrackPoint | undefined, current: TrackPoint,
   return previous !== undefined && distanceBetweenMeters(previous, current) >= 1;
 }
 
+export function hikerMotion(previous: TrackPoint | undefined, current: TrackPoint,
+  { speed, heading, accuracy }: Pick<GeolocationCoordinates, 'speed' | 'heading' | 'accuracy'>) {
+  const walking = accuracy <= 100 && isWalking(previous, current, speed);
+  return {
+    walking,
+    heading: walking && heading !== null && heading >= 0 && heading < 360 ? heading : null,
+  };
+}
+
 export function calculateDistanceMeters(points: readonly TrackPoint[]): number {
   let distance = 0;
   for (let index = 1; index < points.length; index += 1) {

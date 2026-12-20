@@ -1,8 +1,48 @@
+.hiker-preview {
+  position: absolute;
+  inset: 0;
+  --scale: 4;
+}
+.hiker-preview::before {
+  content: "";
+  position: absolute;
+  left: 50%;
+  bottom: 64px;
+  width: calc(40px * var(--scale));
+  height: calc(8px * var(--scale));
+  transform: translate(-50%, 50%);
+  background: radial-gradient(ellipse, #102e22aa, transparent 70%);
+}
+.hiker-preview .hiker { left: 50%; top: calc(100% - 64px); }
+.hiker-controls {
+  position: absolute;
+  bottom: 10px;
+  left: 50%;
+  transform: translateX(-50%);
+  display: flex;
+  white-space: nowrap;
+  align-items: center;
+  gap: 6px;
+  background: #133727;
+  color: white;
+  border-radius: 24px;
+  font-size: 13px;
+  font-weight: 600;
+}
+.hiker-controls button { width: 44px; height: 44px; cursor: pointer; font-size: 24px; border-radius: 50%; }
+.hiker-controls button:hover { background: #ffffff26; }
+@media (max-width: 820px) {
+  .hiker-preview { --scale: 3.4; }
+}
+@media (max-width: 560px) {
+  .hiker-preview { --scale: 2.5; }
+}
+.walker-pin { --scale: 1.35; }
 .walker-pin::before {
   content: "";
   position: absolute;
-  inset: 53px 9px -3px;
-  border: 2px solid white;
+  inset: 50px 3px -6px;
+  border: 3px solid white;
   border-radius: 50%;
   background: #1672c9;
   box-shadow: 0 2px 5px #102c4166;
@@ -10,9 +50,11 @@
 
 .hiker, .hiker div { position: absolute; transform-style: preserve-3d; }
 .hiker {
+  scale: var(--scale);
   left: 25px;
   top: 60px;
-  transform: perspective(220px) rotateX(-15deg) rotateY(35deg);
+  width: 0;
+  height: 0;
 }
 
 /* Each block is centred on its local x/z axes, with its top at the joint. */
@@ -46,19 +88,48 @@
   inset: 6px 4px 5px;
   border-inline: 2px solid #292524;
 }
-.hiker .hat { --w: 19px; --h: 6px; --d: 19px; top: -55px; color: #147469; transform: translateZ(1px); }
+.head i:first-child::after {
+  content: "";
+  position: absolute;
+  inset: 10px 6px 2px;
+  border-bottom: 1px solid #813e2d;
+  border-radius: 50%;
+}
+.head i:nth-child(2) { background: #51382c; }
+.head i:nth-child(3), .head i:nth-child(4) { background: linear-gradient(#51382c 35%, currentColor 35%); }
+.hiker .hat { --w: 18px; --h: 6px; --d: 16px; top: -56px; color: #12685a; }
+.hat i:first-child { background: linear-gradient(135deg, transparent 50%, #fff3cd 50%) center / 4px 4px no-repeat, currentColor; }
+.hiker .brim { --w: 20px; --h: 2px; --d: 21px; top: -50px; color: #094639; transform: translateZ(2px); }
 .hiker .jacket { --w: 15px; --h: 19px; --d: 10px; top: -37px; color: #ff751e; }
+.jacket i:first-child {
+  background: linear-gradient(#183b35 0 0) center / 1px 100% no-repeat, currentColor;
+  border-inline: 2px solid #234539;
+  border-bottom: 3px solid #452f25;
+}
+.hiker .scarf { --w: 17px; --h: 3px; --d: 13px; top: -38px; color: #ffd366; }
 .hiker .pack { --w: 14px; --h: 17px; --d: 8px; top: -37px; color: #276759; transform: translateZ(-9px); }
+.pack i:nth-child(2)::after {
+  content: "";
+  position: absolute;
+  inset: 6px 2px 2px;
+  background: #43947b;
+  border-top: 2px solid #efbe67;
+}
+.hiker .bedroll { --w: 20px; --h: 5px; --d: 6px; top: -42px; color: #eca54b; transform: translateZ(-11px); }
+.bedroll i:nth-child(2) { border-inline: 3px solid #533e31; }
 .hiker .arm { top: -36px; left: -11px; }
 .hiker .arm.right { left: 11px; }
 .hiker .sleeve { --w: 6px; --h: 14px; --d: 8px; color: #ff922d; }
+.sleeve i:nth-child(-n+4) { border-bottom: 2px solid #b94310; }
 .hiker .hand { --w: 5px; --h: 4px; --d: 6px; top: 14px; color: #e6a16d; }
 .hiker .leg { top: -19px; left: -4px; }
 .hiker .leg.right { left: 4px; }
 .hiker .trousers { --w: 7px; --h: 15px; --d: 8px; color: #324765; }
 .hiker .boot { --w: 7px; --h: 5px; --d: 12px; top: 14px; color: #412e24; transform: translateZ(2px); }
+.boot i:nth-child(-n+4) { border-bottom: 1px solid #151e21; }
 
 @media (prefers-reduced-motion: no-preference) {
+  .hiker-preview .hiker { transition: transform .3s ease-out; }
   .walking .limb { animation: stride .48s ease-in-out infinite alternate; }
   .walking .arm.left, .walking .leg.right { animation-direction: alternate-reverse; }
   @keyframes stride {
