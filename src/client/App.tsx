@@ -19,6 +19,7 @@ import {
   type TrackPoint,
 } from '../shared/tracking';
 import { filterTrails, trailDistance, trails, type Trail } from '../shared/trails';
+import type { Facility, LocalGuide } from '../shared/localGuide';
 import { mergeVisibleWalks, visibleWalksForOwner } from '../shared/walks';
 
 type Screen = 'discover' | 'map' | 'track' | 'history';
@@ -208,6 +209,31 @@ function RouteMap({
   );
 }
 
+const facilityOptions = [...new Set(trails.flatMap((trail) =>
+  trail.localGuide?.facilities.map(({ type }) => type) ?? [],
+))].sort();
+
+function AreaGuide({ guide }: { guide: LocalGuide }) {
+  return (
+    <section className="area-guide">
+      <h3 className="eyebrow">Local sights</h3>
+      <dl>
+        {guide.sights.map(({ name, description }) => (
+          <div key={name}><dt>{name}</dt><dd>{description}</dd></div>
+        ))}
+      </dl>
+      <h3 className="eyebrow">Facilities nearby</h3>
+      <dl>
+        {guide.facilities.map(({ type, location }) => (
+          <div key={type}><dt>{type}</dt><dd>{location}</dd></div>
+        ))}
+      </dl>
+      <p>Check opening times and availability before you go.</p>
+      {guide.source && <a className="text-button" href={guide.source} target="_blank" rel="noopener noreferrer">Local visitor information ↗</a>}
+    </section>
+  );
+}
+
 function App() {
   const [screen, setScreen] = useState<Screen>('discover');
   const [favourites, setFavourites] = useState(() => readList<string>(favouritesKey));
@@ -221,6 +247,7 @@ function App() {
   const [parkFilter, setParkFilter] = useState('');
   const [difficultyFilter, setDifficultyFilter] = useState('');
   const [distanceFilter, setDistanceFilter] = useState('');
+  const [facilities, setFacilities] = useState<Facility[]>([]);
   const [walks, setWalks] = useState<SavedWalk[]>(() =>
     visibleWalksForOwner(readList<SavedWalk>(historyKey), null),
   );
@@ -339,9 +366,10 @@ function App() {
       search,
       nationalPark: parkFilter,
       difficulty: difficultyFilter,
+      facilities,
       maximumDistanceKm: distanceFilter ? Number(distanceFilter) : null,
     }),
-    [trails, search, parkFilter, difficultyFilter, distanceFilter],
+    [search, parkFilter, difficultyFilter, distanceFilter, facilities],
   );
 
   const totalDistance = walks.reduce((sum, walk) => sum + walk.distanceMeters, 0);
@@ -569,6 +597,7 @@ function App() {
     setReviewComment('');
     setReviewRating(5);
     setScreen('map');
+    window.scrollTo(0, 0);
   };
 
   const toggleFavourite = (trail: Trail) => {
@@ -689,12 +718,12 @@ function App() {
             <section className="section-block">
               <div className="section-heading">
                 <div><p className="eyebrow">Walking in Wales</p><h2>Find a trail</h2></div>
-                <span className="muted">{filteredTrails.length} {filteredTrails.length === 1 ? 'route' : 'routes'}</span>
+                <span className="muted" role="status">{filteredTrails.length} {filteredTrails.length === 1 ? 'route' : 'routes'}</span>
               </div>
               <div className="search-panel">
                 <label className="search-field">
                   <span aria-hidden="true">⌕</span>
-                  <input id="trail-search" value={search} onChange={(event) => setSearch(event.target.value)} placeholder="Search trails or places" />
+                  <input id="trail-search" aria-label="Search trails, sights or facilities" value={search} onChange={(event) => setSearch(event.target.value)} placeholder="Search trails or sights" />
                 </label>
                 <select aria-label="Filter by area" value={parkFilter} onChange={(event) => setParkFilter(event.target.value)}>
                   <option value="">All areas</option>
@@ -712,12 +741,25 @@ function App() {
                   <option value="10">Up to 10 km</option>
                   <option value="20">Up to 20 km</option>
                 </select>
+                <div className="facility-filters" role="group" aria-label="Required facilities">
+                  <strong>Facilities</strong>
+                  {facilityOptions.map((type) => (
+                    <button key={type} aria-pressed={facilities.includes(type)} onClick={() => setFacilities((current) =>
+                      current.includes(type) ? current.filter((item) => item !== type) : [...current, type],
+                    )}>{type}</button>
+                  ))}
+                  {facilities.length > 0 && <button className="text-button" onClick={() => setFacilities([])}>Clear facilities</button>}
+                </div>
               </div>
               {filteredTrails.length ? (
                 <div className="trail-grid">
                   {filteredTrails.map((trail, index) => (
                     <article className="trail-card" key={trail.id}>
                       <div className={`trail-art trail-art-${index % 3}`} aria-hidden="true">
+                        <svg className="trail-sky" viewBox="0 0 110 65" fill="none">
+                          <circle cx="76" cy="32" r="21" fill="#ffedbd" />
+                          <path d="M12 31q8-3 14 5 4-9 13-9M40 16q6-1 10 5 3-6 9-6M51 43q5-2 10 3 3-6 8-6" stroke="#365849" strokeWidth="2" strokeLinecap="round" />
+                        </svg>
                         <span className="trail-art-label">
                           {trail.guide ? 'WALES' : 'DETAILS PENDING'}
                         </span>
@@ -728,6 +770,11 @@ function App() {
                         <h3>{trail.name}</h3>
                         {trail.guide && <strong className="trail-region">{trailSummary(trail)}</strong>}
                         <p>{trail.description}</p>
+                        {trail.localGuide && (
+                          <ul className="facility-tags" aria-label="Facilities nearby">
+                            {trail.localGuide.facilities.map(({ type }) => <li key={type}>{type}</li>)}
+                          </ul>
+                        )}
                         <div className="trail-card-footer">
                           <span className="pending-tag">Awaiting verified route data</span>
                           <button
@@ -743,7 +790,7 @@ function App() {
                     </article>
                   ))}
                 </div>
-              ) : <p className="empty-state">No trails match those filters yet. Try another area or distance.</p>}
+              ) : <p className="empty-state">No trails match all your filters. Try removing a facility or widening your search.</p>}
             </section>
           </>
         )}
@@ -783,6 +830,7 @@ function App() {
                     ) : (
                       <div className="notice-box"><strong>Route details being verified</strong><span>We won’t draw or describe a route until its geometry and trailhead have been checked.</span></div>
                     )}
+                    {selectedTrail.localGuide && <AreaGuide guide={selectedTrail.localGuide} />}
                     {selectedTrail.pointsOfInterest?.length ? (
                       <div className="poi-list">
                         <p className="eyebrow">Verified nearby places</p>

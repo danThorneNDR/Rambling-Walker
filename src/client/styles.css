@@ -89,6 +89,14 @@ a { color: inherit; }
 .search-field > span { font-size: 26px; line-height: 1; }
 .search-field input { width: 100%; min-height: 40px; outline: 0; border: 0; color: var(--ink); background: transparent; }
 .search-panel select { min-height: 42px; padding: 0 12px; border-radius: 9px; border: 1px solid var(--border); background: var(--surface); color: var(--ink); font-size: 12px; }
+.facility-filters, .facility-tags { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; font-size: 12px; }
+.facility-filters { grid-column: 1 / -1; padding-top: 10px; border-top: 1px solid var(--border); }
+.facility-filters strong { margin: 0 7px; }
+.facility-filters button[aria-pressed] { padding: 8px 12px; border-radius: 20px; border: 1px solid var(--border); cursor: pointer; }
+.facility-filters button[aria-pressed=true] { background: var(--forest); color: var(--surface); border-color: var(--forest); }
+.facility-filters button[aria-pressed=true]::before { content: '✓ '; }
+.facility-tags { margin-top: 12px; }
+.facility-tags li { padding: 3px 7px; border-radius: 6px; color: var(--forest-bright); background: var(--forest-soft); font-size: 11px; }
 .trail-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 16px; margin-top: 18px; }
 .trail-card { overflow: hidden; border: 1px solid var(--border); border-radius: 17px; background: var(--surface); transition: transform .2s ease, box-shadow .2s ease; }
 .trail-card:hover { transform: translateY(-3px); box-shadow: var(--shadow); }
@@ -104,6 +112,15 @@ a { color: inherit; }
 .trail-art-2::after { background: #4b6f4a; }
 .trail-art-label { position: relative; z-index: 1; padding: 6px 9px; border-radius: 20px; color: #314c39; background: rgba(255,255,255,.82); font-size: 9px; font-weight: 700; letter-spacing: .7px; }
 .trail-art-symbol { z-index: 1; color: rgba(255,255,255,.84); font-size: 28px; }
+.trail-sky { position: absolute; width: min(100%, 145px); right: 4%; top: 8%; }
+@media (prefers-reduced-motion: no-preference) {
+  .trail-card:is(:hover, :focus-within) .trail-sky path { animation: glide 2.4s ease-in-out; }
+  .trail-card:is(:hover, :focus-within) .trail-sky circle { transform: translateY(-6px); }
+  .trail-sky circle { transition: transform .6s ease; }
+  .area-guide dl { animation: reveal-guide .35s ease-out; }
+}
+@keyframes glide { 50% { transform: translate(16px, -7px); } }
+@keyframes reveal-guide { from { opacity: 0; transform: translateY(8px); } }
 .trail-card-content { padding: 17px; }
 .trail-region { color: var(--muted); font-size: 11px; }
 .trail-card h3 { margin: 6px 0 7px; font-family: Manrope, sans-serif; font-size: 19px; }
@@ -129,6 +146,13 @@ a { color: inherit; }
 .map-sidebar > p:not(.eyebrow) { color: var(--muted); font-size: 13px; line-height: 1.6; }
 .notice-box { display: flex; flex-direction: column; gap: 6px; margin: 20px 0; padding: 13px; border-radius: 10px; background: #f5f0e5; color: #725d38; font-size: 11px; line-height: 1.5; }
 .notice-box strong { font-size: 12px; }
+.area-guide { font-size: 13px; line-height: 1.5; }
+.area-guide dl { margin: 10px 0 16px; padding-left: 12px; border-left: 3px solid var(--forest-soft); }
+.area-guide dt { margin-top: 10px; font-weight: 700; }
+.area-guide p { font-size: 12px; }
+@media (min-width: 821px) {
+  .map-page .map-frame { position: sticky; top: 12px; align-self: start; min-height: 0; height: 75vh; }
+}
 .poi-list, .review-section { margin: 20px 0; padding-top: 16px; border-top: 1px solid var(--border); }
 .poi-list > div { display: flex; justify-content: space-between; gap: 12px; padding: 8px 0; font-size: 11px; }
 .poi-list > div span { color: var(--muted); text-transform: capitalize; }
@@ -246,6 +270,8 @@ a { color: inherit; }
   .trail-art { height: 100%; min-height: 165px; align-items: start; flex-direction: column; padding: 10px; }
   .trail-art-label { max-width: 100%; padding: 5px 6px; font-size: 7px; }
   .trail-art-symbol { align-self: end; }
+  .trail-sky { top: 28%; right: 0; }
+  .facility-filters strong { width: 100%; }
   .trail-card-content { padding: 12px; }
   .trail-card h3 { font-size: 16px; }
   .trail-card-content > p { min-height: 0; font-size: 11px; }

@@ -15,6 +15,8 @@ Walks, drafts, favourites, notes and theme are stored in this browser. Anyone us
 
 Search **Find a trail** for **Wales** or a starting place, then filter by area, difficulty or distance. **View details** opens an area map and a link to the official guide from Eryri National Park, the National Trust or Ceredigion County Council. Distances, grades and times come from those guides where published. Constitution Hill has no listed grade or time. Ullswater remains an example awaiting verified data.
 
+Search by local sight or facility name, or select several **Facilities** to require all of them. **Clear facilities** keeps your other filters. **View details** lists what to see and where to find facilities. Listings are bundled with the app, not live availability; check opening times and transport before leaving. The animated card landscapes and guide transitions respect reduced motion.
+
 The Welsh maps show the surrounding area, not a verified track or start marker. Check the official guide, weather and access before leaving. GPS and maps can be inaccurate and are not a substitute for suitable navigation equipment.
 
 ## Historical files
