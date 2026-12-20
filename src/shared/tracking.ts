@@ -25,6 +25,12 @@ export function distanceBetweenMeters(
   return earthRadiusMeters * 2 * Math.atan2(Math.sqrt(haversine), Math.sqrt(1 - haversine));
 }
 
+export function isWalking(previous: TrackPoint | undefined, current: TrackPoint, speed: number | null): boolean {
+  // Some devices omit speed; ignore sub-metre jitter between fixes in that case.
+  if (speed !== null && speed >= 0) return speed > 0.3;
+  return previous !== undefined && distanceBetweenMeters(previous, current) >= 1;
+}
+
 export function calculateDistanceMeters(points: readonly TrackPoint[]): number {
   let distance = 0;
   for (let index = 1; index < points.length; index += 1) {
