@@ -13,7 +13,9 @@ This mobile walking tracker is a reimplementation of Daniel John Thorne's 2013 a
 
 Walks, drafts, favourites, notes and theme are stored in this browser. Anyone using the same browser profile can access them. Other sites on the same GitHub Pages origin share browser storage. Tracks are not uploaded; sharing or exporting can disclose precise locations. OpenStreetMap receives requests for tiles covering the visible area. The app shell can reopen offline after installation, but map tiles require internet access. Follow the [tile usage policy](https://operations.osmfoundation.org/policies/tiles/).
 
-Pen-y-Fan, Constitution Hill and Ullswater are examples awaiting verified route data. No route geometry, trailheads or POIs are invented. GPS and maps can be inaccurate and are not a substitute for suitable navigation equipment.
+Search **Find a trail** for **Wales** or a starting place, then filter by area, difficulty or distance. **View details** opens an area map and a link to the official guide from Eryri National Park, the National Trust or Ceredigion County Council. Distances, grades and times come from those guides where published. Constitution Hill has no listed grade or time. Ullswater remains an example awaiting verified data.
+
+The Welsh maps show the surrounding area, not a verified track or start marker. Check the official guide, weather and access before leaving. GPS and maps can be inaccurate and are not a substitute for suitable navigation equipment.
 
 ## Historical files
 
