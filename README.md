@@ -15,6 +15,14 @@ Walks, drafts, favourites, notes and theme are stored in this browser. Anyone us
 
 Pen-y-Fan, Constitution Hill and Ullswater are examples awaiting verified route data. No route geometry, trailheads or POIs are invented. GPS and maps can be inaccurate and are not a substitute for suitable navigation equipment.
 
+## Historical files
+
+[`archive/2013/`](archive/2013/) preserves the original PNG artwork, editable GIMP files, PHP and JavaScript, editor backups and sample data. The header uses `applogo.png` and the home page landscape uses `background_banner.png`. Vite bundles these two images without publishing the rest of the archive to Pages.
+
+The archived stylesheets (`base.css`, `mobile.css` and `computer.css`) retain the author credit with contact emails removed. The landscape reuses the original banner green (`#78a760`) from `base.css`. The app does not load the old stylesheets because they target the original page layout and reference missing images.
+
+The old map code depends on Google Maps and local services. The `.json` files are empty or contain JavaScript expressions, not verified routes. Keep them as references rather than importing them into the tracker.
+
 ## Publishing
 
 1. In **Settings → Pages → Build and deployment**, set **Source** to **GitHub Actions**. Use the default Pages domain and HTTPS.
