@@ -4,10 +4,21 @@ import {
   elapsedSecondsAt,
   formatDistance,
   formatDuration,
+  isWalking,
 } from './tracking.js';
 import { filterTrails } from './trails.js';
 
 describe('walking statistics', () => {
+  it('uses reported movement and falls back to GPS displacement when speed is unavailable', () => {
+    const start = { latitude: 51, longitude: -3, recordedAt: '2025-01-01T10:00:00Z' };
+    const next = { ...start, latitude: 51.00002, recordedAt: '2025-01-01T10:00:02Z' };
+    expect(isWalking(undefined, start, null)).toBe(false);
+    expect(isWalking(undefined, start, 1.2)).toBe(true);
+    expect(isWalking(start, next, 0)).toBe(false);
+    expect(isWalking(start, next, null)).toBe(true);
+    expect(isWalking(start, { ...next, latitude: 51.000001 }, null)).toBe(false);
+  });
+
   it('calculates distance from consecutive GPS points', () => {
     const points = [
       { latitude: 51.5, longitude: -0.12, recordedAt: '2025-01-01T10:00:00.000Z' },
