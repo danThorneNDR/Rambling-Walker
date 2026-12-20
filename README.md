@@ -6,7 +6,7 @@ This mobile walking tracker is a modern reimplementation of the original 2013 Ra
 
 ## Walking with the map
 
-- On **Discover**, use the arrows beside **3D hiker** to turn the preview without requesting location access. This does not change the map.
+- On **Discover**, use the arrows to rotate the 3D hiker without requesting location access. Choose **Customise** to change the avatar's gender, skin tone, hair, hat, jacket, trousers and boots. Changes apply to the preview and map marker and are saved in this browser. **Reset hiker** restores the original appearance.
 - Choose **Map → My location** for one GPS fix without recording. The blue oval under the hiker marks the last known position.
 - During movement the map hiker faces the direction of travel when GPS supplies a valid heading. Otherwise it uses a fixed pose, not a compass bearing. Animation stops on signal errors, accuracy worse than 100 metres or five seconds without a new fix.
 - Choose **Track → Start walk** and allow location access. The hiker moves with GPS updates and swings its arms and legs when movement is detected. The device's reduced motion preference disables the animation.

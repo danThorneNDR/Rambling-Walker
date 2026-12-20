@@ -31,6 +31,41 @@
 }
 .hiker-controls button { width: 44px; height: 44px; cursor: pointer; font-size: 24px; border-radius: 50%; }
 .hiker-controls button:hover { background: #ffffff26; }
+.hiker-controls .edit-hiker { width: auto; padding: 0 8px; font-size: 13px; }
+.avatar-editor {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 16px;
+  padding: 16px;
+  margin-top: 12px;
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 16px;
+  font-size: 13px;
+  font-weight: 600;
+}
+.avatar-editor legend { margin-bottom: 6px; }
+.avatar-editor fieldset button {
+  min-height: 44px;
+  padding: 0 10px;
+  background: var(--forest-soft);
+  border-radius: 10px;
+  margin-right: 4px;
+  cursor: pointer;
+}
+.avatar-editor button[aria-pressed=true] { background: var(--forest); color: var(--surface); }
+.avatar-colours {
+  flex: 1 1 420px;
+  display: grid;
+  grid-template-columns: repeat(6, 1fr);
+  gap: 8px;
+}
+.avatar-colours label { display: grid; justify-items: center; cursor: pointer; text-align: center; }
+.avatar-colours input { width: 48px; height: 44px; cursor: pointer; }
+@media (max-width: 560px) {
+  .avatar-colours { grid-template-columns: repeat(3, 1fr); }
+}
 @media (max-width: 820px) {
   .hiker-preview { --scale: 3.4; }
 }
@@ -81,7 +116,7 @@
   filter: brightness(1.2);
 }
 .block-3d i:nth-child(6) { transform: rotateX(-90deg) translateZ(calc(var(--h) / 2)); }
-.hiker .head { --w: 16px; --h: 14px; --d: 14px; top: -51px; color: #e6a16d; }
+.hiker .head { --w: 16px; --h: 14px; --d: 14px; top: -51px; color: var(--hiker-skin); }
 .head i:first-child::before {
   content: "";
   position: absolute;
@@ -95,12 +130,22 @@
   border-bottom: 1px solid #813e2d;
   border-radius: 50%;
 }
-.head i:nth-child(2) { background: #51382c; }
-.head i:nth-child(3), .head i:nth-child(4) { background: linear-gradient(#51382c 35%, currentColor 35%); }
-.hiker .hat { --w: 18px; --h: 6px; --d: 16px; top: -56px; color: #12685a; }
+.head i:nth-child(2) { background: var(--hiker-hair); }
+.head i:nth-child(3), .head i:nth-child(4) {
+  background: linear-gradient(var(--hiker-hair) var(--hair-length, 48%), currentColor 0);
+}
+[data-hiker="Female"] .head { --hair-length: 100%; }
+[data-hiker="Female"] .head i:first-child {
+  background: linear-gradient(to right, var(--hiker-hair) 12%, currentColor 12% 88%, var(--hiker-hair) 88%);
+}
+[data-hiker="Male"] .head { --hair-length: 35%; }
+[data-hiker="Male"] .head i:first-child {
+  background: linear-gradient(to top, var(--hiker-hair) 12%, currentColor 0);
+}
+.hiker .hat { --w: 18px; --h: 6px; --d: 16px; top: -56px; color: var(--hiker-hat); }
 .hat i:first-child { background: linear-gradient(135deg, transparent 50%, #fff3cd 50%) center / 4px 4px no-repeat, currentColor; }
-.hiker .brim { --w: 20px; --h: 2px; --d: 21px; top: -50px; color: #094639; transform: translateZ(2px); }
-.hiker .jacket { --w: 15px; --h: 19px; --d: 10px; top: -37px; color: #ff751e; }
+.hiker .brim { --w: 20px; --h: 2px; --d: 21px; top: -50px; color: color-mix(in srgb, var(--hiker-hat) 70%, black); transform: translateZ(2px); }
+.hiker .jacket { --w: 15px; --h: 19px; --d: 10px; top: -37px; color: var(--hiker-jacket); }
 .jacket i:first-child {
   background: linear-gradient(#183b35 0 0) center / 1px 100% no-repeat, currentColor;
   border-inline: 2px solid #234539;
@@ -119,13 +164,13 @@
 .bedroll i:nth-child(2) { border-inline: 3px solid #533e31; }
 .hiker .arm { top: -36px; left: -11px; }
 .hiker .arm.right { left: 11px; }
-.hiker .sleeve { --w: 6px; --h: 14px; --d: 8px; color: #ff922d; }
-.sleeve i:nth-child(-n+4) { border-bottom: 2px solid #b94310; }
-.hiker .hand { --w: 5px; --h: 4px; --d: 6px; top: 14px; color: #e6a16d; }
+.hiker .sleeve { --w: 6px; --h: 14px; --d: 8px; color: color-mix(in srgb, var(--hiker-jacket) 87%, white); }
+.sleeve i:nth-child(-n+4) { border-bottom: 2px solid color-mix(in srgb, var(--hiker-jacket) 70%, black); }
+.hiker .hand { --w: 5px; --h: 4px; --d: 6px; top: 14px; color: var(--hiker-skin); }
 .hiker .leg { top: -19px; left: -4px; }
 .hiker .leg.right { left: 4px; }
-.hiker .trousers { --w: 7px; --h: 15px; --d: 8px; color: #324765; }
-.hiker .boot { --w: 7px; --h: 5px; --d: 12px; top: 14px; color: #412e24; transform: translateZ(2px); }
+.hiker .trousers { --w: 7px; --h: 15px; --d: 8px; color: var(--hiker-trousers); }
+.hiker .boot { --w: 7px; --h: 5px; --d: 12px; top: 14px; color: var(--hiker-boots); transform: translateZ(2px); }
 .boot i:nth-child(-n+4) { border-bottom: 1px solid #151e21; }
 
 @media (prefers-reduced-motion: no-preference) {

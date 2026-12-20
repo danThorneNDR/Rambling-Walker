@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import appLogo from '../../archive/2013/applogo.png';
-import WalkerMarker, { HikerPreview } from './WalkerMarker';
+import WalkerMarker, { AvatarEditor, HikerPreview } from './WalkerMarker';
+import { avatarKey, avatarStyle, readAvatar } from './avatar';
 import {
   CircleMarker,
   GeoJSON,
@@ -267,6 +268,8 @@ function App() {
   const [statusMessage, setStatusMessage] = useState('');
   const [followUser, setFollowUser] = useState(true);
   const [darkMode, setDarkMode] = useState(readDarkMode);
+  const [avatar, setAvatar] = useState(readAvatar);
+  const [editingAvatar, setEditingAvatar] = useState(false);
   const [walkName, setWalkName] = useState('');
   const startedAtRef = useRef(0);
   const elapsedBaseRef = useRef(0);
@@ -661,7 +664,7 @@ function App() {
   };
 
   return (
-    <div className="app-shell">
+    <div className="app-shell" data-hiker={avatar.gender} style={avatarStyle(avatar)}>
       <header className="topbar">
         <button className="brand" onClick={() => setScreen('discover')} aria-label="Rambling Walker home">
           <img src={appLogo} width="100" height="50" alt="" />
@@ -691,9 +694,16 @@ function App() {
                 <div className="sun" />
                 <div className="hill hill-back" />
                 <div className="hill hill-front" />
-                <HikerPreview walking={walking} />
+                <HikerPreview walking={walking} editing={editingAvatar} onToggle={() => setEditingAvatar(!editingAvatar)} />
               </div>
             </section>
+
+            {editingAvatar && (
+              <AvatarEditor avatar={avatar} onChange={next => {
+                setAvatar(next);
+                persist(avatarKey, next);
+              }} />
+            )}
 
             {walks.length > 0 && (
               <section className="summary-row" aria-label="Walking totals">
