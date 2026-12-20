@@ -1,0 +1,232 @@
+/*
+ _____________________________________________________
+ Author: Daniel Thorne
+ Website: http://www.danjohnthorne.com
+
+					DISCLAIMER:
+ All code work in this css document are owned by Dan Thorne.
+ If you wish to use anything from this document please
+ get in contact with the details supplied above.
+ _____________________________________________________
+ */
+
+ /* This style sheet contains the styling for devices with a
+ screen resolution of 769px wide or more
+ */
+
+
+body{
+	width: 100%;
+	min-height: 500px;
+	background-image: url('../images/smooth_wall.png')
+	}
+
+#topnav{
+	padding-right:12%;
+	margin-left:auto;
+	margin-right:auto;
+	height:40px;
+
+	}
+
+#topnav ul, li {
+    display: inline;
+    float: right;
+    list-style: none outside none;
+    margin-top: auto;
+    height:40px;
+
+}
+
+#topnav li{
+    border-right:1px lightgrey solid;
+	 border-left:1px lightgrey solid;
+	}
+
+
+#topnav ul li a {
+    display: block;
+    padding: 8px 2px 5px 2px;
+    text-align: center;
+    width:100px;
+    height:28px;
+		}
+
+#page_container{
+	margin-top:0.5%;
+	width:80%;
+	margin-left:auto;
+	margin-right:auto;
+	min-height: 900px;
+	}
+
+	header{
+	width:100%;
+	}
+
+#banner{
+	width:100%;
+	-moz-border-radius: 5px 5px 0px 0px ; /* for firefox */
+	-webkit-border-radius: 5px 5px 0px 0px; /* for safari & chrome */
+	border-radius: 5px 5px 0px 0px; /* for others (opera) */
+	padding: 2px 0 0 0;
+	}
+
+#menu{
+	width:100%;
+	height: 48px;
+	margin-left:auto;
+	margin-right: auto;
+	}
+
+#menuwrap{
+width: 100%;
+height:100%;
+margin-left: auto;
+margin-right: auto;
+	}
+
+#menu ul, li {
+    display: inline;
+    float: left;
+    list-style: none outside none;
+    margin-top: auto;
+    padding: 0;
+    border-right:1px solid #a6c9a4;
+}
+
+
+#menu ul li a {
+    display: block;
+    padding: 7px 25px 7px;
+    width: 100px;
+    text-align: center;
+		}
+
+#wrap{
+	width: 100%;
+	min-height: 300px;
+	}
+
+#onecol, #twocol, #threecol{
+padding-left: 1%;
+padding-top:4px;
+margin-left:auto;
+margin-right: auto;
+}
+
+#onecol{
+width:99%;
+min-height: 150px;
+padding-top:4px;
+border-bottom: 1px solid lightgrey;
+
+}
+
+#twocol, #threecol{
+min-height: 300px;
+	}
+
+#twocol{
+width:50%;
+display: inline;
+float: left;
+	}
+
+#threecol{
+width:47.8%;
+display: inline;
+float: left;
+border-left: 1px solid lightgrey;
+	}
+#search{
+width:99%;
+min-height: 150px;
+max-height:500px
+border-bottom: 1px solid lightgrey;
+	}
+
+footer{
+width:100%;
+height:100px;
+margin-left: auto;
+margin-right:auto;
+	}
+
+#footer_content{
+margin-left: auto;
+margin-right:auto;
+width:90%;
+padding-top: 10px;
+font-family:'Lucida Console',Monaco,monospace;
+}
+
+
+/*All styling for web application*/
+#app{
+height:500px;
+width:98%;
+	padding-top:4px;
+	}
+
+#map_canvas {
+
+height: 80%;
+width: 50%;
+float:right;
+display:inline;
+position: fixed;
+border: 2px solid lightgrey;
+}
+
+#cpanel{
+min-height:481px;
+height:100%;
+	}
+
+#controls{
+float:left;
+width:20%;
+display:inline;
+	}
+
+
+#trail_info{
+	width:28%;
+	float:left;
+	margin-left:1%;
+	background-image: url('');
+	margin-right: auto;
+	-moz-border-radius: 5px 5px 0px 0px ; /* for firefox */
+	-webkit-border-radius: 5px 5px 0px 0px; /* for safari & chrome */
+	border-radius: 5px 5px 0px 0px; /* for others (opera) */
+		}
+
+#trail_info table{
+	font-size: 80%;
+	margin-left: auto;
+	margin-right: auto;
+	border: none;
+	width:90%;
+		}
+
+ #trail_info td, tr, th{
+border:1px solid lightgrey;
+background-color:transparent;
+color:grey;
+	}
+
+/* Used for resolution display layer test*/
+#test{
+border: 4px solid;
+width:700px;
+height:200px;
+	}
+
+	/*Link styling*/
+
+		a.menuM1:hover { color: grey; text-decoration: none; background-color:#333333; border-bottom:2px red solid;}
+		a.menuM2:hover { color: grey; text-decoration: none; background-color:#333333;border-bottom:2px yellow solid;}
+		a.menuM3:hover { color: grey; text-decoration: none; background-color:#333333;border-bottom:2px orange solid;}
+		a.menuM4:hover { color: grey; text-decoration: none; background-color:#333333;border-bottom:2px green solid;}
+		a.menuM5:hover { color: grey; text-decoration: none; background-color:#333333;border-bottom:2px blue solid;}
